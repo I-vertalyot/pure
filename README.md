@@ -4,7 +4,7 @@ A calm, minimal board for apps, ideas and the rest of your life. Built with Rust
 
 ![Pure, showing a page called Apps with two rows of cards moving through three columns](docs/screenshot.png)
 
-- **Pages.** Each one is a separate board, with its own columns.
+- **Pages.** Each one is a separate board, with its own columns and background colour. Click the name of the open page to rename it or pick its colour.
 - **Items and cards.** Every item is a row with its own colour, and its cards move through the columns.
 - **Just click and type.** Click any name to rename it, clear it to remove it, or press + to add more. Deleting can be undone for 10 seconds.
 - **On all your Macs.** Turn on iCloud sync in the options menu, and your board is the same everywhere.

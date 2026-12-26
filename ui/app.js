@@ -17,6 +17,9 @@ const ink = (h) => ['c', 'l', 'on', 'b'].map((k, i) => `--${k}:${PAINTS[h][i]}`)
 // Every page is a board of its own. The first page has the id main and may have no document yet: its columns are in board/columns, and rows
 // with no page field are on it. Any other page keeps its columns in board/<page id>.
 const MAIN = 'main', PAGES_MOST = 20;
+// A page's background, kept in its color field. No color means grey.
+const PAGE_HUES = { grey: '#E6E5E3', green: '#93CBA4', red: '#EFA7A0', amber: '#F5CB7C', blue: '#A3B9F0', violet: '#C8ADED', teal: '#86C8D0', white: '#FFFFFF' };
+const pageHue = (p) => Object.hasOwn(PAGE_HUES, p?.color) ? p.color : 'grey';
 const NAMES = ['Idea', 'Doing', 'Done'], MOST = 12;
 const heads = $('#heads'), board = $('#board'), toast = $('#toast');
 
@@ -41,7 +44,7 @@ function derive() {
 const colName = (i) => cols['c' + i] || NAMES[i] || 'New column';
 const kept = () => Array.isArray(cols.order) && cols.order.length ? cols.order : NAMES.map((_, i) => i);
 // A column being added shows at the end, but is stored only once it has a name.
-const colIds = () => ui.edit?.fresh && !kept().includes(ui.edit.id) ? kept().concat(ui.edit.id) : kept();
+const colIds = () => ui.edit?.kind === 'col' && ui.edit.fresh && !kept().includes(ui.edit.id) ? kept().concat(ui.edit.id) : kept();
 const isLast = (s) => colIds().at(-1) === s;
 const near = (s, by) => colIds()[colIds().indexOf(s) + by];
 const byOrder = (a, b) => (a.order || 0) - (b.order || 0) || (a.id < b.id ? -1 : 1);
@@ -58,10 +61,23 @@ function headHtml(i) {
     : `<h2>${readOnly ? `<span>${esc(colName(i))}</span>` : `<button type="button" id="head-${i}" data-do="col" data-i="${i}" aria-label="Rename column ${esc(colName(i))}" title="Rename"><span>${esc(colName(i))}</span></button>`}</h2>`;
   return `<div class="head" data-col="${i}" draggable="${!readOnly && !isEdit('col', i)}">${title}${readOnly || !kept().includes(i) || kept().length < 2 ? '' : `<button type="button" class="x" data-do="delCol" data-i="${i}" aria-label="Remove column ${esc(colName(i))}" title="Remove column">${CROSS}</button>`}</div>`;
 }
+function huesHtml(p) {
+  const now = ui.draft.pageColor ?? pageHue(p);
+  return `<div class="hues" role="group" aria-label="Page colour">${Object.entries(PAGE_HUES).map(([h, c]) => `<button type="button" id="hue-${h}" data-do="pageColor" data-hue="${h}" style="background:${c}" aria-label="${h}" title="${h[0].toUpperCase() + h.slice(1)}" aria-pressed="${h === now}"></button>`).join('')}</div>`;
+}
+// Colours the background. While a new page is being named, it shows the colour picked for it.
+function paintPage() {
+  const h = ui.draft.pageColor ?? pageHue(pages().find((p) => p.id === page)), b = document.body;
+  if (h === 'grey') delete b.dataset.color; else b.dataset.color = h;
+  b.style.setProperty('--page', PAGE_HUES[h]);
+  const box = $('.hues'); if (!box) return;
+  const over = box.getBoundingClientRect().right - document.documentElement.clientWidth + 12;
+  if (over > 0) box.style.left = -over + 'px';
+}
 function tabHtml(p, many) {
   const id = esc(p.id), on = p.id === page, form = isEdit('page', p.id), stored = !form || !ui.edit.fresh;
   const body = form
-    ? `<form data-form="page"><input id="page-${id}" aria-label="Page name. Clear it to remove the page." placeholder="Page name" maxlength="24" enterkeyhint="done" value="${val('page-' + p.id, p.name)}" autocomplete="off"></form>`
+    ? `<form data-form="page"><input id="page-${id}" aria-label="Page name. Clear it to remove the page." placeholder="Page name" maxlength="24" enterkeyhint="done" value="${val('page-' + p.id, p.name)}" autocomplete="off">${huesHtml(p)}</form>`
     : `<button type="button" id="tab-${id}" data-do="page" data-id="${id}"${on ? ' aria-current="page"' : ''} title="${on && !readOnly ? 'Rename' : 'Open'}">${esc(p.name)}</button>`;
   const cross = readOnly || !many || !stored ? '' : `<button type="button" class="x" data-do="delPage" data-id="${id}" aria-label="Remove page ${esc(p.name)}" title="Remove page">${CROSS}</button>`;
   return `<div class="tab${on ? ' on' : ''}${cross ? '' : ' only'}">${body}${cross}</div>`;
@@ -113,6 +129,7 @@ function draw(own, focus) {
   const was = document.activeElement, caret = was && was.matches('input,textarea') ? [was.selectionStart, was.selectionEnd] : null;
   const aim = focus || want, keep = aim || was?.id;
   $('#pages').innerHTML = pagesHtml();
+  paintPage();
   heads.innerHTML = '<span class="blank"></span>' + colIds().map(headHtml).join('');
   $('#wide').style.setProperty('--n', colIds().length);
   $('#wide').classList.toggle('many', colIds().length > 6);
@@ -166,7 +183,7 @@ function commit(stay) {
     else if (!name && typed !== undefined && !stay && !e.fresh) return removeCol(e.id);
   } else if (e.kind === 'page') {
     const typed = d['page-' + e.id], name = (typed ?? '').trim(), own = pages().find((p) => p.id === e.id);
-    if (name && !own) addPage(e.id, name);
+    if (name && !own) addPage(e.id, name, d.pageColor);
     else if (name && name !== own.name) (pageDocs.some((p) => p.id === e.id) ? patch : put)('pages/' + e.id, { name, order: own.order || 0 });
     else if (!name && typed !== undefined && !stay && own && !e.fresh) removePage(e.id);
   } else if (e.kind === 'add' && !stay) addItem(e.id, (d['add-' + e.id] ?? '').trim());
@@ -175,16 +192,16 @@ function openPage(id) {
   page = id; derive(); ui.open = null; wide.scrollLeft = 0;
   try { localStorage.setItem('pure-page', id); } catch { /* the first page opens next time */ }
 }
-function addPage(id, name) {
+function addPage(id, name, color = 'grey') {
   const first = { ...Object.fromEntries(NAMES.map((n, i) => ['c' + i, n])), order: NAMES.map((_, i) => i) }, order = pages().reduce((m, p) => Math.max(m, p.order || 0), 0) + 1;
-  boards = { ...boards, [id]: first }; pageDocs = pageDocs.concat({ id, name, order });
-  put('board/' + id, first); put('pages/' + id, { name, order });
+  boards = { ...boards, [id]: first }; pageDocs = pageDocs.concat({ id, name, order, color });
+  put('board/' + id, first); put('pages/' + id, { name, order, color });
   openPage(id);
 }
 function removePage(id) {
   const list = pages(), at = list.findIndex((p) => p.id === id); if (at < 0 || list.length < 2) return;
   const p = list[at], rows = allApps.filter((a) => pageOf(a) === id), ids = new Set(rows.map((a) => a.id)), cards = allItems.filter((k) => ids.has(k.app)), key = colsKey(id), saved = boards[key];
-  const doc = { name: p.name, order: p.order || 0 }, near = (list[at - 1] || list[at + 1]).id;
+  const doc = { name: p.name, order: p.order || 0, ...(p.color && { color: p.color }) }, near = (list[at - 1] || list[at + 1]).id;
   cards.forEach((k) => drop('items/' + k.id)); rows.forEach((a) => drop('apps/' + a.id)); if (saved) drop('board/' + key);
   if (id === MAIN) put('pages/' + id, { ...doc, gone: true }); else drop('pages/' + id);
   pageDocs = pageDocs.filter((x) => x.id !== id).concat(id === MAIN ? { id, ...doc, gone: true } : []);
@@ -232,6 +249,11 @@ function move(id, app, s, order) {
 const acts = {
   page: (d) => { if (d.id === page && !readOnly) return edit({ kind: 'page', id: d.id }, 'page-' + d.id); commit(); openPage(d.id); close('tab-' + d.id); },
   newPage: () => { const id = newId(); edit({ kind: 'page', id, fresh: true }, 'page-' + id); },
+  pageColor: (d) => {
+    const id = ui.edit?.kind === 'page' && ui.edit.id, own = pages().find((p) => p.id === id); if (!id || readOnly) return;
+    if (own) (pageDocs.some((p) => p.id === id) ? patch : put)('pages/' + id, { name: own.name, order: own.order || 0, color: d.hue });
+    ui.draft.pageColor = d.hue; draw(true);
+  },
   delPage: (d) => { if (!isEdit('page', d.id)) commit(); removePage(d.id); close('tab-' + page); },
   newApp: () => edit({ kind: 'newApp' }, 'an-new'),
   col: (d) => edit({ kind: 'col', id: +d.i }, 'col-' + d.i),
@@ -308,6 +330,9 @@ document.addEventListener('focusout', () => setTimeout(settle, 60));
 window.addEventListener('blur', () => { if (db) commit(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && db) commit(true); });
 board.addEventListener('mousedown', (e) => { if (e.target.closest('.card.open button')) e.preventDefault(); });
+
+// Picking a colour leaves the cursor in the page's name.
+$('#pages').addEventListener('mousedown', (e) => { if (e.target.closest('.hues')) e.preventDefault(); });
 
 /* ---------- dragging ---------- */
 const clearOver = () => document.querySelectorAll('.well.over').forEach((w) => w.classList.remove('over'));
