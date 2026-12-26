@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Besides Pure's own commands, the window may only listen for changes that arrive from sync.",
+  "windows": ["main"],
+  "permissions": ["core:event:allow-listen"]
+}

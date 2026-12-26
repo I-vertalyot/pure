@@ -1,0 +1,88 @@
+name: Release
+
+# Push a tag such as v0.1.0 to build every installer into a draft release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ github.ref_name }}
+  PUBLIC_KEY: ${{ vars.UPDATER_PUBLIC_KEY }}
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches the app's version
+        run: |
+          version=$(jq -r .version src-tauri/tauri.conf.json)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG, but src-tauri/tauri.conf.json says $version."
+            exit 1
+          fi
+      - name: Check that updates can be signed
+        run: |
+          if [ -z "$PUBLIC_KEY" ]; then
+            echo "::error::Run scripts/setup-updates.sh on your computer first, then run this workflow again."
+            exit 1
+          fi
+      - run: gh release view "$TAG" || gh release create "$TAG" --draft --verify-tag --title "Pure $TAG" --generate-notes
+
+  build:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            args: --target universal-apple-darwin --bundles app,dmg
+            files: dmg/*.dmg macos/*.app.tar.gz*
+            bundle: src-tauri/target/universal-apple-darwin/release/bundle
+          - os: windows-latest
+            args: --bundles nsis
+            files: nsis/*.exe*
+            bundle: src-tauri/target/release/bundle
+          - os: ubuntu-24.04
+            args: --bundles deb,appimage
+            files: deb/*.deb* appimage/*.AppImage*
+            bundle: src-tauri/target/release/bundle
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf xdg-utils
+      - name: Add both kinds of Mac processor
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Tell the app where its updates are
+        run: |
+          jq -n --arg key "$PUBLIC_KEY" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json" \
+            '{bundle: {createUpdaterArtifacts: true}, plugins: {updater: {pubkey: $key, endpoints: [$url]}}}' > update.json
+      - name: Build
+        run: npx --yes @tauri-apps/cli@2.13.1 build ${{ matrix.args }} --config update.json -- --locked
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+      - run: gh release upload "$TAG" ${{ matrix.files }} --clobber
+        working-directory: ${{ matrix.bundle }}
+
+  # The file that installed apps read to find the newest version.
+  list:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release download "$TAG" --pattern '*.sig' --dir signatures
+      - run: scripts/list-updates.sh signatures > latest.json
+      - run: gh release upload "$TAG" latest.json --clobber
