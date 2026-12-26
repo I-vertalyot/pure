@@ -75,7 +75,7 @@ To try sync without iCloud, set `PURE_SYNC_FOLDER` to any folder that your compu
 
 ## Publish a release
 
-Once, before the first release, make the key that signs updates and give it to GitHub. You need the [GitHub command-line tool](https://cli.github.com):
+Once, before the first release, make the key that signs updates and give it to GitHub. Without it, the installers are still made, but Pure can't update itself. You need the [GitHub command-line tool](https://cli.github.com):
 
 ```sh
 scripts/setup-updates.sh
@@ -83,14 +83,8 @@ scripts/setup-updates.sh
 
 Then, for each release:
 
-1. Set the new version in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, run `cargo check` in `src-tauri`, then commit and push.
-2. Push a tag with the same version, for example:
-
-   ```sh
-   git tag v0.2.0
-   git push origin v0.2.0
-   ```
-
+1. Set the new version in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, run `cargo check` in `src-tauri`, then commit and push. Skip this for the very first release.
+2. On GitHub, open **Actions > Release** and press **Run workflow**. Pushing a tag with the same version, such as `v0.2.0`, does the same.
 3. GitHub builds the Mac, Windows and Linux files and puts them in a draft release. Check it, then press **Publish release**. Installed apps find it the next time they start.
 
 The repository must be public, or installed apps can't download updates.
