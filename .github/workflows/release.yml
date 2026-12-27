@@ -30,6 +30,12 @@ jobs:
             exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Check the update key
+        if: env.PUBLIC_KEY != ''
+        run: scripts/check-update-key.sh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
       - name: Make a draft release
         env:
           TAG: ${{ steps.version.outputs.tag }}
@@ -85,10 +91,14 @@ jobs:
             echo '{}' > update.json
             exit
           fi
-          jq -n --arg key "$PUBLIC_KEY" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json" \
+          jq -n --arg key "$(printf %s "$PUBLIC_KEY" | tr -d '[:space:]')" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json" \
             '{bundle: {createUpdaterArtifacts: true}, plugins: {updater: {pubkey: $key, endpoints: [$url]}}}' > update.json
       - name: Build
-        run: npx --yes @tauri-apps/cli@2.13.1 build ${{ matrix.args }} --config update.json -- --locked
+        run: |
+          # A pasted key can bring a line break along.
+          TAURI_SIGNING_PRIVATE_KEY=$(printf %s "$TAURI_SIGNING_PRIVATE_KEY" | tr -d '[:space:]')
+          export TAURI_SIGNING_PRIVATE_KEY
+          npx --yes @tauri-apps/cli@2.13.1 build ${{ matrix.args }} --config update.json -- --locked
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
