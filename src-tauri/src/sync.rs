@@ -48,7 +48,7 @@ impl Syncer {
     /// Reads the files that changed since the last time. This can wait for
     /// iCloud to download one, so the board must not be locked meanwhile.
     pub fn receive(&mut self) -> Result<Vec<Entries>, String> {
-        self.prepare()?;
+        prepare(&self.folder)?;
         let own = self.own_file();
         let (mut received, mut found_own, mut too_new) = (Vec::new(), false, false);
         for item in fs::read_dir(&self.folder).map_err(explain)? {
@@ -105,7 +105,7 @@ impl Syncer {
         if self.shared.as_ref() == Some(entries) {
             return Ok(());
         }
-        self.prepare()?;
+        prepare(&self.folder)?;
         let (own, new) = (
             self.own_file(),
             self.folder.join(format!(".{}.new", self.device)),
@@ -119,16 +119,17 @@ impl Syncer {
     fn own_file(&self) -> PathBuf {
         self.folder.join(format!("{}.json", self.device))
     }
+}
 
-    fn prepare(&self) -> Result<(), String> {
-        if !self.folder.parent().is_some_and(Path::is_dir) {
-            return Err(
-                "iCloud Drive is off on this Mac. Turn it on in System Settings, under your name."
-                    .into(),
-            );
-        }
-        fs::create_dir_all(&self.folder).map_err(explain)
+/// Makes the shared folder, if iCloud Drive is there to hold it.
+pub fn prepare(folder: &Path) -> Result<(), String> {
+    if !folder.parent().is_some_and(Path::is_dir) {
+        return Err(
+            "iCloud Drive is off on this Mac. Turn it on in System Settings, under your name."
+                .into(),
+        );
     }
+    fs::create_dir_all(folder).map_err(explain)
 }
 
 /// Merges what was received and returns what changed on this board.
@@ -140,7 +141,7 @@ pub fn merge(store: &mut Store, received: Vec<Entries>) -> Result<Vec<Change>, S
     Ok(changes)
 }
 
-fn explain(error: io::Error) -> String {
+pub fn explain(error: io::Error) -> String {
     if error.kind() == io::ErrorKind::PermissionDenied {
         return "Pure may not open iCloud Drive. Allow it in System Settings > Privacy & Security > Files and Folders.".into();
     }

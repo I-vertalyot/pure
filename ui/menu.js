@@ -1,5 +1,5 @@
 'use strict';
-// The options menu: syncing with iCloud and updating the app.
+// The options menu: syncing with iCloud, the daily backup and updating the app.
 if (window.__TAURI__) {
   const { core: { invoke }, event: { listen } } = window.__TAURI__;
   const $ = (id) => document.getElementById(id);
@@ -7,7 +7,10 @@ if (window.__TAURI__) {
   const tell = (id, text, bad = false) => { $(id).textContent = text; $(id).classList.toggle('bad', bad); };
 
   const open = (yes) => { menu.hidden = !yes; button.setAttribute('aria-expanded', yes); };
-  button.addEventListener('click', () => open(menu.hidden));
+  button.addEventListener('click', () => {
+    open(menu.hidden);
+    if (!menu.hidden) invoke('backup_state').then(showBackup);
+  });
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#options')) open(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); button.focus(); } });
 
@@ -24,6 +27,42 @@ if (window.__TAURI__) {
   });
   listen('sync-state', ({ payload }) => showSync(payload));
   invoke('sync_state').then(showSync);
+
+  // Once a day, the board is saved to iCloud Drive as a PDF and as a file that can be restored.
+  let backup = null;
+  const showBackup = (state) => {
+    backup = state;
+    $('backup').hidden = !state.available;
+    $('backup-switch').setAttribute('aria-checked', state.on);
+    $('backup-when').hidden = !state.on;
+    if (document.activeElement !== $('backup-time')) $('backup-time').value = state.time;
+    $('restore-button').hidden = !state.saved;
+    const last = state.saved ? ` Last saved ${state.saved}.` : '';
+    tell('backup-text', !state.on ? 'Off. Turn it on on one Mac only.' + last : state.problem ?? `On. It is in iCloud Drive, in Pure, then Backup.${last}`, Boolean(state.on && state.problem));
+  };
+  const setBackup = async (on, time) => {
+    $('backup-switch').disabled = true;
+    if (on && !backup.on) tell('backup-text', 'Saving the first one');
+    try { showBackup(await invoke('set_backup', { on, time })); } catch (e) { tell('backup-text', `That did not work: ${e}`, true); }
+    $('backup-switch').disabled = false;
+  };
+  $('backup-switch').addEventListener('click', () => backup && setBackup(!backup.on, backup.time));
+  $('backup-time').addEventListener('change', (e) => { if (e.target.value && e.target.value !== backup.time) setBackup(backup.on, e.target.value); });
+  $('restore-button').addEventListener('click', () => {
+    open(false);
+    window.pure.ask('Restore from backup?', `Every page goes back to how it was on ${backup.saved}. Later changes are lost, also on your other Macs.`, async () => {
+      try {
+        const undo = await invoke('restore_backup');
+        await window.reloadBoard();
+        window.pure.say(undo.length ? 'Your board was restored' : 'Your board is already the same as the backup', undo.length ? async () => {
+          try { await invoke('save_changes', { changes: undo }); } catch { window.pure.say('That could not be undone.'); }
+          await window.reloadBoard();
+        } : null);
+      } catch (e) { window.pure.say(String(e)); }
+    }, 'Restore');
+  });
+  listen('backup-state', ({ payload }) => showBackup(payload));
+  invoke('backup_state').then(showBackup);
 
   // One press looks for a newer version, installs it and starts the app again.
   let version = '';

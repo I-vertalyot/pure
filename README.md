@@ -2,11 +2,13 @@
 
 A calm, minimal board for apps, ideas and the rest of your life. Built with Rust and [Tauri](https://tauri.app).
 
-![Pure, showing a page called Apps with two rows of cards moving through three columns](docs/screenshot.png)
+![Pure, showing a page called Apps with two rows of numbered cards, each row with its own columns](docs/screenshot.png)
 
-- **Pages.** Each one is a separate board, with its own columns and background colour. Click the name of the open page to rename it or pick its colour.
-- **Items and cards.** Every item is a row with its own colour, and its cards move through the columns.
-- **Just click and type.** Click any name to rename it, clear it to remove it, or press + to add more. Deleting can be undone for 10 seconds.
+- **Pages.** Each one is a separate board with its own background colour. Double-click the name of the open page to rename it or pick its colour.
+- **Rows and cards.** Every row has its own colour and its own columns. A column numbers its cards and shows the first five until you press **Show more**.
+- **Click, double-click, type.** A click selects a card, and the arrow keys then move it. A double-click edits any name or card. Enter saves, and Command+Enter (Ctrl+Enter on Windows and Linux) starts a new line.
+- **Safe to tidy up.** Pure asks before it deletes a page, a row or a column, and every deletion can be undone for 10 seconds.
+- **A copy every day.** On a Mac, Pure can save your board to iCloud Drive as a PDF at the same time each day.
 - **On all your Macs.** Turn on iCloud sync in the options menu, and your board is the same everywhere.
 - **Yours.** No account and no tracking. Your board stays on your computer, and in your own iCloud if you want sync.
 
@@ -33,6 +35,15 @@ The downloads are not signed with a paid developer certificate, so your computer
 If both Macs already have a board, the two are put together. After that, changes usually arrive within a minute, whenever iCloud delivers them. You can work without a connection: the newest change to each card, item, page or board's columns wins.
 
 Pure keeps one file for each Mac in a folder called `Pure` in iCloud Drive. Please leave them there. Turning sync off on a Mac keeps its board but stops sharing changes.
+
+## Daily backup
+
+In the options menu on a Mac, turn on **Daily PDF backup** and choose the time. Do this on one Mac only. Pure then saves two files in iCloud Drive, in `Pure/Backup`, and replaces them every day:
+
+- `Pure.pdf`, with every page of your board, to read or print. It shows Latin and Cyrillic letters. Other signs, such as emoji, become a dot.
+- `Pure backup.json`, which **Restore from backup** in the same menu puts back.
+
+If the Mac is asleep or Pure is closed at that time, the backup is saved the next time Pure is running.
 
 ## Update
 

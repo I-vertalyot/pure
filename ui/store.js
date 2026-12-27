@@ -25,6 +25,7 @@ window.openStore = async () => {
     Object.entries(fresh).forEach(([path, data]) => put(path, data));
     tell([...listeners.keys()], true);
   };
+  window.reloadBoard = reload; // after the Rust side has changed the board by itself
   const flush = async () => {
     const { ops, before, names } = batch;
     batch = null;

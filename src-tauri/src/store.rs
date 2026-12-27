@@ -99,10 +99,7 @@ impl Store {
 
     /// The documents that have not been removed.
     pub fn docs(&self) -> BTreeMap<String, Doc> {
-        self.entries
-            .iter()
-            .filter_map(|(path, entry)| Some((path.clone(), entry.data.clone()?)))
-            .collect()
+        docs(&self.entries)
     }
 
     pub fn entries(&self) -> &Entries {
@@ -166,6 +163,14 @@ impl Store {
     fn backup(&self) -> PathBuf {
         self.file.with_extension("backup.json")
     }
+}
+
+/// The documents that have not been removed.
+pub fn docs(entries: &Entries) -> BTreeMap<String, Doc> {
+    entries
+        .iter()
+        .filter_map(|(path, entry)| Some((path.clone(), entry.data.clone()?)))
+        .collect()
 }
 
 /// Writes a board file completely before returning.

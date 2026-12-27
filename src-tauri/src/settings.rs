@@ -8,11 +8,15 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+use crate::backup::Backup;
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Settings {
     /// Names this computer's changes and its file in the shared folder.
     pub device: String,
     pub sync: bool,
+    #[serde(default)]
+    pub backup: Backup,
     #[serde(skip)]
     file: PathBuf,
 }
@@ -29,6 +33,7 @@ impl Settings {
                 let new = Self {
                     device: new_id(),
                     sync: false,
+                    backup: Backup::default(),
                     file,
                 };
                 // Without a saved id, the next start simply makes another.
@@ -72,5 +77,18 @@ mod tests {
         assert_eq!(second.device, first.device);
         assert!(second.sync);
         assert_ne!(new_id(), new_id());
+    }
+
+    #[test]
+    fn opens_settings_from_before_backups() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join("settings.json"),
+            r#"{"device":"mac-1","sync":true}"#,
+        )
+        .unwrap();
+        let settings = Settings::open(dir.path());
+        assert_eq!(settings.device, "mac-1");
+        assert!(settings.sync && !settings.backup.on);
     }
 }

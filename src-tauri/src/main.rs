@@ -1,6 +1,8 @@
 // No console window beside the app on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod backup;
+mod pdf;
 mod settings;
 mod store;
 mod sync;
@@ -26,6 +28,8 @@ use sync::Syncer;
 
 /// How often to look for changes from other Macs.
 const LOOK_EVERY: Duration = Duration::from_secs(4);
+/// How often to look whether the daily backup is due.
+const CHECK_EVERY: Duration = Duration::from_secs(10);
 
 struct Pure {
     folder: PathBuf,
@@ -35,6 +39,8 @@ struct Pure {
     /// Present while sync is on. It is locked before the board, never after.
     syncer: Mutex<Option<Syncer>>,
     problem: Mutex<Option<String>>,
+    /// Why the last backup failed. Locked while one is being saved.
+    backup_problem: Mutex<Option<String>>,
     /// Asks the sync thread to look now.
     nudge: Sender<()>,
 }
@@ -58,7 +64,50 @@ struct SyncState {
     problem: Option<String>,
 }
 
+#[derive(Clone, PartialEq, Serialize)]
+struct BackupState {
+    available: bool,
+    on: bool,
+    time: String,
+    /// When the backup in iCloud Drive was saved.
+    saved: Option<String>,
+    problem: Option<String>,
+}
+
 impl Pure {
+    fn backup_state(&self) -> BackupState {
+        let problem = lock(&self.backup_problem).clone();
+        let folder = sync::folder();
+        let settings = lock(&self.settings);
+        BackupState {
+            available: folder.is_some(),
+            on: settings.backup.on,
+            time: settings.backup.time.clone(),
+            saved: folder.as_deref().and_then(backup::saved),
+            problem,
+        }
+    }
+
+    /// Saves a backup now. An empty board is left out, so that a new Mac
+    /// can't replace a good backup with nothing.
+    fn back_up(&self) {
+        let mut problem = lock(&self.backup_problem);
+        let board = lock(&self.store)
+            .as_ref()
+            .map(|store| (store.entries().clone(), store.docs()))
+            .filter(|(_, docs)| docs.keys().any(|path| path.starts_with("apps/")));
+        let (Some((entries, docs)), Some(folder)) = (board, sync::folder()) else {
+            return;
+        };
+        *problem = backup::save(&folder, &entries, &docs).err();
+        if problem.is_none() {
+            let mut settings = lock(&self.settings);
+            settings.backup.last = backup::now();
+            // If this isn't kept, the next start only saves it once more.
+            let _ = settings.save();
+        }
+    }
+
     fn sync_state(&self) -> SyncState {
         SyncState {
             available: sync::folder().is_some(),
@@ -134,6 +183,61 @@ fn set_sync(pure: State<'_, Pure>, on: bool) -> Result<SyncState, String> {
     Ok(pure.sync_state())
 }
 
+#[tauri::command(async)]
+fn backup_state(pure: State<'_, Pure>) -> BackupState {
+    pure.backup_state()
+}
+
+/// Turning backups on also saves the first one.
+#[tauri::command(async)]
+fn set_backup(pure: State<'_, Pure>, on: bool, time: String) -> Result<BackupState, String> {
+    if !backup::valid(&time) {
+        return Err("that is not a time of day".into());
+    }
+    let first = {
+        let mut settings = lock(&pure.settings);
+        let first = on && !settings.backup.on;
+        settings.backup.on = on;
+        settings.backup.time = time;
+        settings.save().map_err(|e| e.to_string())?;
+        first
+    };
+    if first {
+        pure.back_up();
+    } else if !on {
+        *lock(&pure.backup_problem) = None;
+    }
+    Ok(pure.backup_state())
+}
+
+/// Returns the changes that would undo it.
+#[tauri::command(async)]
+fn restore_backup(pure: State<'_, Pure>) -> Result<Vec<Change>, String> {
+    let folder = sync::folder().ok_or("this computer has no iCloud Drive")?;
+    let mut store = lock(&pure.store);
+    let undo = backup::restore(&folder, store.as_mut().ok_or("the board is not open")?)?;
+    let _ = pure.nudge.send(());
+    Ok(undo)
+}
+
+/// Saves the daily backup when its time has come.
+fn keep_backing_up(app: &AppHandle) {
+    let pure = app.state::<Pure>();
+    let mut shown = None;
+    loop {
+        thread::sleep(CHECK_EVERY);
+        if !lock(&pure.settings).backup.due() {
+            continue;
+        }
+        pure.back_up();
+        let state = pure.backup_state();
+        if shown.as_ref() != Some(&state) {
+            let _ = app.emit("backup-state", &state);
+            shown = Some(state);
+        }
+    }
+}
+
 /// Syncs whenever it is asked to, and every few seconds besides.
 fn keep_syncing(app: &AppHandle, nudged: &Receiver<()>) {
     let pure = app.state::<Pure>();
@@ -183,10 +287,13 @@ fn main() {
                 store: Mutex::new(None),
                 syncer: Mutex::new(syncer),
                 problem: Mutex::new(None),
+                backup_problem: Mutex::new(None),
                 nudge,
             });
             let app = app.handle().clone();
+            let backups = app.clone();
             thread::spawn(move || keep_syncing(&app, &nudged));
+            thread::spawn(move || keep_backing_up(&backups));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -194,6 +301,9 @@ fn main() {
             save_changes,
             sync_state,
             set_sync,
+            backup_state,
+            set_backup,
+            restore_backup,
             update::app_version,
             update::find_update,
             update::install_update
