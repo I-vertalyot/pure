@@ -1,11 +1,9 @@
 name: Release
 
-# Press "Run workflow" on GitHub's Actions page, or push a tag such as v0.2.0.
+# Press "Run workflow" on GitHub's Actions page.
 # It builds every installer into a draft release, named after the version in src-tauri/tauri.conf.json.
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 
 permissions:
   contents: write
@@ -25,10 +23,6 @@ jobs:
         id: version
         run: |
           tag="v$(jq -r .version src-tauri/tauri.conf.json)"
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME, but src-tauri/tauri.conf.json says $tag."
-            exit 1
-          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Check the update key
         if: env.PUBLIC_KEY != ''

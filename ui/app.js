@@ -4,7 +4,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const svg = (d, n = 18) => `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 18 18"><path d="${d}"/></svg>`;
 const PLUS = svg('M9 3v12M3 9h12'), TICK = svg('M3 9.5l4 4 8-9');
-const CROSS = svg('M4.5 4.5l9 9M13.5 4.5l-9 9', 16);
+const CROSS = svg('M4.5 4.5l9 9M13.5 4.5l-9 9', 16), COPY = svg('M8.5 6.5h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM11.5 3H5a2 2 0 0 0-2 2v6.5');
 // How many cards a column shows before "Show more", and how long a card's text and note can be.
 const SHOWN = 5, TITLE_MOST = 2000, NOTE_MOST = 10000;
 // Every row has its own columns, in board/<row id>: c<id> = a title and order = the ids shown. An item's stage is a column id, which never changes.
@@ -20,7 +20,7 @@ const ink = (h) => ['c', 'l', 'on', 'b'].map((k, i) => `--${k}:${PAINTS[h][i]}`)
 // Every page is a board of its own. The first page has the id main and may have no document yet, and rows with no page field are on it.
 const MAIN = 'main', PAGES_MOST = 20;
 // A page's background, kept in its color field, and the deep shade for the open page's button. No color means grey.
-const PAGE_HUES = { grey: ['#E6E5E3', '#56575D'], green: ['#93CBA4', '#1A873B'], red: ['#EFA7A0', '#CF3531'], amber: ['#F5CB7C', '#A06000'], blue: ['#A3B9F0', '#3557DB'], violet: ['#C8ADED', '#8145D1'], teal: ['#86C8D0', '#0B7C8A'], white: ['#FFFFFF', '#56575D'] };
+const PAGE_HUES = { grey: ['#E6E5E3', '#56575D'], green: ['#93CBA4', '#1A873B'], red: ['#EFA7A0', '#CF3531'], amber: ['#F5CB7C', '#A06000'], blue: ['#A3B9F0', '#3557DB'], violet: ['#C8ADED', '#8145D1'], teal: ['#86C8D0', '#0B7C8A'] };
 const pageHue = (p) => Object.hasOwn(PAGE_HUES, p?.color) ? p.color : 'grey';
 const NAMES = ['Idea', 'Doing', 'Done'], MOST = 12;
 const board = $('#board'), toast = $('#toast');
@@ -30,8 +30,10 @@ let apps = [], items = []; // the open page's own, taken by derive() from what i
 let page = MAIN, allApps = [], allItems = [], boards = {}, pageDocs = [];
 const got = { apps: false, items: false, cols: false, pages: false };
 // ui.edit is the one open form: {kind:'page'|'col'|'add'|'item'|'app'|'newApp', ...}. ui.draft keeps what is typed, by field id.
-// ui.sel is the selected card, and ui.more has the columns that show all their cards, by row id and column id.
-let ui = { open: null, edit: null, draft: {}, sel: null, more: {} };
+// ui.more has the columns that show all their cards, by row id and column id.
+let ui = { open: null, edit: null, draft: {}, more: {} };
+// The selected cards' ids, and the one of them that shows the buttons and that the arrow keys start from.
+let sel = new Set(), cur = null;
 
 const pages = () => (pageDocs.some((p) => p.id === MAIN) ? pageDocs : [{ id: MAIN, name: 'Page 1', order: 0 }, ...pageDocs]).filter((p) => !p.gone).sort(byOrder);
 const pageOf = (a) => a.page || MAIN;
@@ -92,12 +94,12 @@ function pagesHtml() {
     + (readOnly || fresh || list.length >= PAGES_MOST ? '' : `<button type="button" class="btn" id="new-page" data-do="newPage" aria-label="Add page" title="Add page">${PLUS}</button>`);
 }
 function cardHtml(k, at) {
-  const id = esc(k.id), cross = readOnly ? '' : `<button type="button" class="x" data-do="delItem" data-id="${id}" aria-label="Delete ${esc(k.title)}" title="Delete">${CROSS}</button>`;
+  const id = esc(k.id), cross = `<button type="button" class="x" data-do="delItem" data-id="${id}" aria-label="Delete" title="Delete">${CROSS}</button>`;
   if (isEdit('item', k.id)) return `<article class="card open" data-card="${id}"><form data-form="item">
 <textarea class="title" id="it-${id}" rows="1" maxlength="${TITLE_MOST}" aria-label="Item text. Enter saves, Command and Enter starts a new line. Clear it to delete the item.">${val('it-' + k.id, k.title)}</textarea>
 ${ui.note || (ui.draft['in-' + k.id] ?? k.note) ? `<textarea class="note" id="in-${id}" rows="1" maxlength="${NOTE_MOST}" aria-label="Note" placeholder="Write a note">${val('in-' + k.id, k.note)}</textarea>` : '<button type="button" class="btn" data-do="note">Add a note</button>'}</form>${cross}</article>`;
   const open = readOnly && ui.open === k.id;
-  return `<article class="card${open ? ' open' : ''}${ui.sel === k.id ? ' sel' : ''}" data-card="${id}" draggable="${!readOnly}"><button type="button" id="card-${id}" data-do="${readOnly ? 'open' : 'item'}" data-id="${id}"${readOnly ? ` aria-expanded="${open}"` : ' title="Double-click to edit"'}><b>${at + 1}</b><span>${esc(k.title)}</span></button>${cross}${open && k.note ? `<div class="more"><p>${esc(k.note)}</p></div>` : ''}</article>`;
+  return `<article class="card${open ? ' open' : ''}${sel.has(k.id) ? ' sel' : ''}${cur === k.id ? ' cur' : ''}" data-card="${id}" draggable="${!readOnly}"><button type="button" id="card-${id}" data-do="${readOnly ? 'open' : 'item'}" data-id="${id}"${readOnly ? ` aria-expanded="${open}"` : ''}><b>${at + 1}</b><span>${esc(k.title)}</span></button>${readOnly ? '' : `<div class="tools"><button type="button" class="copy" data-do="copy" aria-label="Copy the text" title="Copy the text">${COPY}</button>${cross}</div>`}${open && k.note ? `<div class="more"><p>${esc(k.note)}</p></div>` : ''}</article>`;
 }
 function wellHtml(a, s) {
   const key = a.id + '-' + s, id = esc(key), all = cell(a.id, s), name = esc(colName(a.id, s)), over = all.length - SHOWN;
@@ -121,8 +123,8 @@ ${first ? '<p>Each item gets its own row, with cards that move through the colum
 function appHtml(a) {
   if (isEdit('app', a.id)) return appForm(a);
   const id = esc(a.id), name = esc(a.name), mine = allItems.filter((k) => k.app === a.id).length, ids = colIds(a.id), full = readOnly || ids.length >= MOST;
-  return `<section class="app grid${full ? ' full' : ''}" style="${ink(paintOf(a))};--n:${ids.length}" aria-label="${name}"><div class="about"><div class="top"><h3>${readOnly ? name : `<button type="button" id="app-${id}" data-do="app" data-id="${id}" aria-label="${name}. Press Enter to edit it." title="Double-click to edit">${name}</button>`}</h3>${readOnly ? '' : `<button type="button" class="x" data-do="delApp" data-id="${id}" aria-label="Delete row ${name}" title="Delete row">${CROSS}</button>`}<span class="badge" role="img" aria-label="${mine} item${mine === 1 ? '' : 's'}">${mine}</span></div>
-${a.status ? `<span class="about-note">${esc(a.status)}</span>` : ''}</div>
+  return `<section class="app grid${full ? ' full' : ''}" style="${ink(paintOf(a))};--n:${ids.length}" aria-label="${name}"><div class="about"><div class="top"><h3>${readOnly ? name : `<button type="button" id="app-${id}" data-do="app" data-id="${id}" aria-label="${name}. Press Enter to edit it." title="Double-click to edit">${name}</button>`}</h3><span class="badge" role="img" aria-label="${mine} item${mine === 1 ? '' : 's'}">${mine}</span></div>
+${a.status ? `<span class="about-note">${esc(a.status)}</span>` : ''}${readOnly ? '' : `<button type="button" class="x" data-do="delApp" data-id="${id}" aria-label="Delete row ${name}" title="Delete row">${CROSS}</button>`}</div>
 ${ids.map((s, i) => `<div class="col" style="--i:${i}">${headHtml(a, s)}${wellHtml(a, s)}</div>`).join('')}${full ? '' : `<button type="button" class="new-col" id="new-col-${id}" data-do="newCol" data-app="${id}" aria-label="Add a column to ${name}" title="Add a column to this row">${PLUS}</button>`}</section>`;
 }
 const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
@@ -137,6 +139,7 @@ function draw(own, focus) {
   const aim = focus || want, keep = aim || was?.id;
   $('#pages').innerHTML = pagesHtml();
   paintPage();
+  if ([...sel].some((id) => !items.some((k) => k.id === id))) { sel = new Set([...sel].filter((id) => items.some((k) => k.id === id))); if (!sel.has(cur)) cur = [...sel].at(-1) ?? null; }
   const list = apps.slice().sort(byOrder), making = ui.edit && ui.edit.kind === 'newApp';
   board.innerHTML = list.map(appHtml).join('') + (!readOnly && (making || !list.length) ? appForm(null) : '') + (readOnly && !list.length ? '<p class="say">There is nothing on this page yet.</p>' : '');
   $('#new-app').hidden = readOnly || !list.length || !!making;
@@ -212,7 +215,7 @@ function commit(stay) {
   } else if (e.kind === 'add' && !stay) addItem(e.id, tidy(d['add-' + e.id] ?? ''));
 }
 function openPage(id) {
-  page = id; derive(); ui.open = ui.sel = null; wide.scrollLeft = 0;
+  page = id; derive(); ui.open = null; sel = new Set(); cur = null; wide.scrollLeft = 0;
   try { localStorage.setItem('pure-page', id); } catch { /* the first page opens next time */ }
 }
 function addPage(id, name, color = 'grey') {
@@ -278,7 +281,10 @@ function removeApp(id) {
     put('apps/' + id, bare(a)); mine.forEach((k) => put('items/' + k.id, bare(k)));
   });
 }
-function remove(k) { drop('items/' + k.id); if (ui.sel === k.id) ui.sel = null; say('Item deleted', () => put('items/' + k.id, bare(k))); }
+function remove(...ks) {
+  ks.forEach((k) => drop('items/' + k.id)); select([]);
+  say(ks.length > 1 ? `${ks.length} items deleted` : 'Item deleted', () => ks.forEach((k) => put('items/' + k.id, bare(k))));
+}
 function addItem(key, title) {
   const cut = key.lastIndexOf('-'), app = key.slice(0, cut), s = +key.slice(cut + 1);
   if (!title || !apps.some((a) => a.id === app) || !colIds(app).includes(s)) return false;
@@ -288,34 +294,78 @@ function addItem(key, title) {
   return true;
 }
 function edit(e, field) { commit(); ui.note = false; ui.edit = e; ui.draft = {}; draw(true, field); }
-// Puts a card at a place in a column, counted from 0, or at its end.
-function move(id, app, s, to) {
-  const k = allItems.find((x) => x.id === id); if (!k) return;
-  const there = cell(app, s).filter((x) => x.id !== id), at = Math.min(to ?? there.length, there.length), before = there[at - 1], after = there[at];
-  const order = !after ? (before?.order ?? 0) + 1 : before ? (before.order + after.order) / 2 : after.order - 1;
-  if (at >= SHOWN) ui.more[app + '-' + s] = true;
-  if (after && before && !(order > before.order && order < after.order)) { // no room between them: number the column again
-    there.splice(at, 0, k); there.forEach((x, i) => patch('items/' + x.id, x === k ? { app, stage: s, order: i + 1 } : { order: i + 1 }));
-  } else patch('items/' + id, { app, stage: s, order });
+// Puts cards at a place in a column, counted from 0 without them, or at its end.
+function move(ks, app, s, to) {
+  const ids = new Set(ks.map((k) => k.id)), there = cell(app, s).filter((x) => !ids.has(x.id)), at = Math.min(to ?? there.length, there.length);
+  const before = there[at - 1]?.order ?? (there[at]?.order ?? 1) - ks.length - 1, after = there[at]?.order ?? before + ks.length + 1, gap = (after - before) / (ks.length + 1);
+  const orders = ks.map((_, i) => before + gap * (i + 1));
+  if (at + ks.length > SHOWN) ui.more[app + '-' + s] = true;
+  if ([before, ...orders, after].every((x, i, all) => !i || x > all[i - 1])) return ks.forEach((k, i) => patch('items/' + k.id, { app, stage: s, order: orders[i] }));
+  there.splice(at, 0, ...ks); // no room between them: number the column again
+  there.forEach((x, i) => patch('items/' + x.id, ids.has(x.id) ? { app, stage: s, order: i + 1 } : { order: i + 1 }));
 }
-function select(id) {
-  if (ui.sel === id) return;
-  ui.sel = id;
-  board.querySelectorAll('.card.sel').forEach((c) => c.classList.remove('sel'));
-  if (id) document.getElementById('card-' + id)?.closest('.card').classList.add('sel');
+const cardEl = (id) => document.getElementById('card-' + id);
+const rowsInOrder = () => apps.slice().sort(byOrder);
+// The selected cards, in the order the board shows them.
+const chosen = () => rowsInOrder().flatMap((a) => colIds(a.id).flatMap((s) => cell(a.id, s))).filter((k) => sel.has(k.id));
+function select(ids, active = ids.at(-1) ?? null) {
+  sel = new Set(ids); cur = active;
+  board.querySelectorAll('.card').forEach((c) => { c.classList.toggle('sel', sel.has(c.dataset.card)); c.classList.toggle('cur', c.dataset.card === cur); });
 }
-// The arrow keys move the selected card: up and down in its column, left and right between its row's columns.
-function step(key) {
-  const k = items.find((x) => x.id === ui.sel); if (!k) return;
-  const s = stage(k), at = cell(k.app, s).findIndex((x) => x.id === k.id);
-  if (key === 'ArrowUp' || key === 'ArrowDown') {
-    const to = at + (key === 'ArrowUp' ? -1 : 1); if (to < 0 || to >= cell(k.app, s).length) return;
-    move(k.id, k.app, s, to);
-  } else {
-    const to = near(k.app, s, key === 'ArrowLeft' ? -1 : 1); if (to === undefined) return;
-    move(k.id, k.app, to);
+// Selects one card with the keyboard. A card that is hidden under "Show more" is shown first.
+function goTo(k) {
+  const key = k.app + '-' + stage(k);
+  if (!cardEl(k.id)) { ui.more[key] = true; draw(true); }
+  select([k.id]); cardEl(k.id)?.focus();
+}
+// The arrow keys go from card to card: up and down in a column and on to the next row, left and right to the next column that has cards.
+function walk(key) {
+  const rows = rowsInOrder(), k = items.find((x) => x.id === cur);
+  if (!k) { const first = rows.flatMap((a) => colIds(a.id).flatMap((s) => cell(a.id, s)))[0]; if (first) goTo(first); return; }
+  const ids = colIds(k.app), col = ids.indexOf(stage(k)), list = cell(k.app, stage(k)), at = list.findIndex((x) => x.id === k.id);
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    const by = key === 'ArrowLeft' ? -1 : 1;
+    for (let c = col + by; c >= 0 && c < ids.length; c += by) {
+      const next = cell(k.app, ids[c]).filter((x) => cardEl(x.id));
+      if (next.length) return goTo(next[Math.min(at, next.length - 1)]);
+    }
+    return;
   }
-  want = 'card-' + k.id;
+  const by = key === 'ArrowUp' ? -1 : 1;
+  if (list[at + by]) return goTo(list[at + by]);
+  for (let r = rows.findIndex((a) => a.id === k.app) + by; r >= 0 && r < rows.length; r += by) {
+    const near = colIds(rows[r].id).map((s, c) => ({ far: Math.abs(c - col), cards: cell(rows[r].id, s).filter((x) => cardEl(x.id)) })).filter((x) => x.cards.length).sort((a, b) => a.far - b.far)[0];
+    if (near) return goTo(near.cards.at(by < 0 ? -1 : 0));
+  }
+}
+// fn and an arrow key move the selected cards. A Mac sends these as Page Up, Page Down, Home and End.
+const MOVES = { PageUp: 'up', PageDown: 'down', Home: 'left', End: 'right' };
+function step(way) {
+  const ks = chosen(); if (!ks.length) return;
+  const cells = new Map(); ks.forEach((k) => { const key = k.app + '-' + stage(k); cells.set(key, (cells.get(key) || []).concat(k)); });
+  if (way === 'left' || way === 'right') {
+    const by = way === 'left' ? -1 : 1, groups = [...cells.values()].map((g) => ({ g, to: near(g[0].app, stage(g[0]), by) }));
+    groups.forEach(({ g, to }) => { if (to !== undefined) move(g, g[0].app, to); });
+  } else cells.forEach((g, key) => {
+    const list = cell(g[0].app, stage(g[0])), next = way === 'up' ? list.slice() : list.slice().reverse();
+    for (let i = 1; i < next.length; i++) if (sel.has(next[i].id) && !sel.has(next[i - 1].id)) [next[i - 1], next[i]] = [next[i], next[i - 1]];
+    if (way === 'down') next.reverse();
+    if (next.some((k, i) => i >= SHOWN && sel.has(k.id))) ui.more[key] = true;
+    const orders = list.map((k) => k.order), fine = orders.every((x, i) => !i || x > orders[i - 1]);
+    next.forEach((k, i) => { const order = fine ? orders[i] : i + 1; if (order !== k.order) patch('items/' + k.id, { order }); });
+  });
+  want = 'card-' + cur;
+}
+// The text of the selected cards, each with its note under it.
+function copySelected() {
+  const text = chosen().map((k) => k.title + (k.note ? '\n' + k.note : '')).join('\n'); if (!text) return;
+  const was = document.activeElement, t = document.createElement('textarea');
+  t.value = text; t.style.cssText = 'position:fixed;top:0;left:-999px'; document.body.append(t); t.focus({ preventScroll: true }); t.select();
+  const done = document.execCommand('copy');
+  t.remove(); was?.focus?.({ preventScroll: true });
+  const show = () => { const b = board.querySelector('.card.cur .copy'); if (!b) return; b.innerHTML = TICK; b.setAttribute('aria-label', 'Copied'); setTimeout(() => { b.innerHTML = COPY; b.setAttribute('aria-label', 'Copy the text'); }, 1300); };
+  if (done) return show();
+  Promise.resolve(navigator.clipboard?.writeText(text) ?? Promise.reject()).then(show, () => say('That could not be copied.'));
 }
 
 /* ---------- actions ---------- */
@@ -336,12 +386,22 @@ const acts = {
   app: (d, twice) => { if (twice) edit({ kind: 'app', id: d.id }, 'an-' + d.id); },
   more: (d) => { ui.more[d.id] = !ui.more[d.id]; draw(true); },
   add: (d) => edit({ kind: 'add', id: d.id }, 'add-' + d.id),
-  item: (d, twice) => { if (twice) edit({ kind: 'item', id: d.id }, 'it-' + d.id); else select(d.id); },
+  item: (d, twice, e) => {
+    if (e.metaKey || e.ctrlKey) return select(sel.has(d.id) ? [...sel].filter((id) => id !== d.id) : [...sel, d.id]);
+    if (e.shiftKey && cur) { // everything from the last one to this one, if they share a column
+      const k = items.find((x) => x.id === d.id), list = cell(k.app, stage(k)).map((x) => x.id), [from, to] = [list.indexOf(cur), list.indexOf(d.id)].sort((a, b) => a - b);
+      return select([...new Set([...sel, ...(from < 0 ? [] : list.slice(from, to + 1)), d.id])], d.id);
+    }
+    if (twice) edit({ kind: 'item', id: d.id }, 'it-' + d.id); else select([d.id]);
+  },
+  copy: () => copySelected(),
   open: (d) => { ui.open = ui.open === d.id ? null : d.id; draw(true); },
   cancel: () => cancel(),
   undo: () => { const u = undo; toast.hidden = true; undo = null; if (u) u(); },
   note: () => { ui.note = true; draw(true, 'in-' + ui.edit.id); },
-  delItem: (d) => { const k = items.find((x) => x.id === d.id); if (!k) return; if (!isEdit('item', d.id)) commit(); close(); remove(k); },
+  delItem: (d) => { const k = items.find((x) => x.id === d.id); if (!k) return; const ks = !isEdit('item', d.id) && sel.has(d.id) && sel.size > 1 ? chosen() : [k];
+    if (!isEdit('item', d.id)) commit(); close();
+    if (ks.length > 1) ask(`Delete ${ks.length} items?`, 'All the selected items will be deleted.', () => { remove(...ks); draw(true); }); else remove(k); },
   delApp: (d) => { if (!isEdit('app', d.id)) commit(); close(); askApp(d.id); }
 };
 function cancel() {
@@ -376,7 +436,7 @@ document.addEventListener('click', (e) => {
   const now = performance.now(), twice = !!b.id && b.id === last.id && (e.detail > 1 || now - last.at < 450);
   last = { id: b.id, at: now };
   if (b.id && b.dataset.do !== 'pageColor') b.focus({ preventScroll: true }); // Safari and the Mac app don't do this by themselves
-  acts[b.dataset.do](b.dataset, twice);
+  acts[b.dataset.do](b.dataset, twice, e);
 });
 document.addEventListener('dblclick', (e) => { if (e.target.closest('[data-do]')) getSelection()?.removeAllRanges(); });
 document.addEventListener('submit', (e) => {
@@ -384,8 +444,10 @@ document.addEventListener('submit', (e) => {
   e.preventDefault(); const kind = e.target.dataset.form;
   if (db && saves[kind]) saves[kind]((id) => document.getElementById(id).value.trim());
 });
-document.addEventListener('pointerdown', (e) => { want = ''; if (!e.target.closest?.('.card,#toast')) select(null); }, true);
-board.addEventListener('focusin', (e) => { const c = e.target.closest('[data-card]'); if (!readOnly) select(c && !c.querySelector('form') ? c.dataset.card : null); });
+let byMouse = false;
+document.addEventListener('pointerdown', (e) => { want = ''; byMouse = true; if (!e.target.closest?.('.card,#toast,#ask') && !e.metaKey && !e.ctrlKey && !e.shiftKey) select([]); }, true);
+document.addEventListener('keydown', () => { byMouse = false; }, true);
+board.addEventListener('focusin', (e) => { if (readOnly || byMouse) return; const c = e.target.closest('[data-card]'), id = c && !c.querySelector('form') ? c.dataset.card : null; if (!id) select([]); else if (!sel.has(id)) select([id]); });
 document.addEventListener('input', (e) => { if (e.target.id) ui.draft[e.target.id] = e.target.value; if (e.target.matches('.well textarea')) grow(e.target); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.isComposing) return;
@@ -395,13 +457,15 @@ document.addEventListener('keydown', (e) => {
       e.preventDefault();
       if (t.value.length < t.maxLength && !document.execCommand('insertText', false, '\n')) { t.setRangeText('\n', t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); }
     } else if (t.matches('.title,.well>form textarea')) { e.preventDefault(); t.form.requestSubmit(); }
-  } else if (!readOnly && db && t.matches('[data-do=item],[data-do=col],[data-do=app],[data-do=page][aria-current]')) { e.preventDefault(); acts[t.dataset.do](t.dataset, true); }
+  } else if (!readOnly && db && t.matches('[data-do=item],[data-do=col],[data-do=app],[data-do=page][aria-current]')) { e.preventDefault(); acts[t.dataset.do](t.dataset, true, e); }
 });
 document.addEventListener('keydown', (e) => {
-  if (!/^Arrow/.test(e.key) || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !db || readOnly || ui.edit || $('#ask').open || !ui.sel || e.target.matches('input,textarea') || e.target.closest('.head')) return;
-  e.preventDefault(); step(e.key);
+  if (!db || readOnly || ui.edit || $('#ask').open || e.target.matches('input,textarea,select') || e.target.closest('.head,#options')) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c' && sel.size && getSelection().isCollapsed) { e.preventDefault(); return copySelected(); }
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  if (MOVES[e.key] && sel.size) { e.preventDefault(); step(MOVES[e.key]); } else if (/^Arrow/.test(e.key) && (e.target === document.body || e.target.closest('.card')) && items.length) { e.preventDefault(); walk(e.key); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing && !$('#ask').open) { if (ui.edit) { e.preventDefault(); cancel(); } else if (ui.sel) { select(null); document.activeElement.blur(); } } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing && !$('#ask').open) { if (ui.edit) { e.preventDefault(); cancel(); } else if (sel.size) { select([]); document.activeElement.blur(); } } });
 // Clicking away saves the open item, column title or new item. It waits for the mouse to be released, so the click still lands.
 let pressed = false;
 document.addEventListener('pointerdown', () => { pressed = true; }, true);
@@ -422,24 +486,39 @@ board.addEventListener('mousedown', (e) => { if (e.target.closest('.card.open bu
 $('#pages').addEventListener('mousedown', (e) => { if (e.target.closest('.hues')) e.preventDefault(); });
 
 /* ---------- dragging ---------- */
-const clearOver = () => document.querySelectorAll('.well.over').forEach((w) => w.classList.remove('over'));
+// While cards are dragged, the column under the mouse gets an outline and a line shows where they will land.
+const spot = document.createElement('i'); spot.className = 'spot';
+const clearOver = () => { spot.remove(); document.querySelectorAll('.well.over').forEach((w) => w.classList.remove('over')); };
+function landing(w, y) {
+  const shown = cell(w.dataset.app, +w.dataset.stage).filter((k) => !sel.has(k.id) && cardEl(k.id)).map((k) => cardEl(k.id).closest('.card').getBoundingClientRect());
+  const found = shown.findIndex((box) => y < box.top + box.height / 2), at = found < 0 ? shown.length : found, own = w.getBoundingClientRect();
+  const lines = [shown[at - 1] && shown[at - 1].bottom + 5, shown[at] && shown[at].top - 5].filter((x) => x !== undefined);
+  return { at, line: (lines.length ? lines.sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0] : own.top + 5) - own.top };
+}
 board.addEventListener('dragstart', (e) => {
   const c = e.target.closest?.('[data-card]'); if (!c || readOnly) return;
-  select(c.dataset.card); dragging = c.dataset.card; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.innerText.split('\n')[0]);
-  setTimeout(() => c.classList.add('drag'));
+  if (!sel.has(c.dataset.card)) select([c.dataset.card]);
+  const ks = chosen(); dragging = c.dataset.card;
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ks.map((k) => k.title).join('\n'));
+  if (ks.length > 1) { // a small pile with the number of cards
+    const pile = document.createElement('div'); pile.className = 'pile'; pile.style.cssText = c.closest('.app').getAttribute('style') + `;width:${Math.min(c.offsetWidth, 260)}px`;
+    pile.innerHTML = `<span>${esc(items.find((k) => k.id === dragging).title.split('\n')[0])}</span><b>${ks.length}</b>`;
+    document.body.append(pile); e.dataTransfer.setDragImage(pile, 24, 34); setTimeout(() => pile.remove());
+  }
+  setTimeout(() => board.querySelectorAll('.card.sel').forEach((x) => x.classList.add('drag')));
 });
 board.addEventListener('dragover', (e) => {
   const w = dragging && !colDrag && e.target.closest('.well'); if (!w) return clearOver();
   e.preventDefault(); if (!w.classList.contains('over')) { clearOver(); w.classList.add('over'); }
+  spot.style.top = landing(w, e.clientY).line + 'px'; if (spot.parentNode !== w) w.append(spot);
 });
+document.addEventListener('dragover', (e) => { if (dragging && !e.target.closest?.('#board')) clearOver(); });
 board.addEventListener('drop', (e) => {
   const w = dragging && !colDrag && e.target.closest('.well'); if (!w) return;
   e.preventDefault();
-  const id = dragging, app = w.dataset.app, s = +w.dataset.stage, there = cell(app, s).filter((k) => k.id !== id);
-  const shown = there.filter((k) => document.getElementById('card-' + k.id));
-  const at = shown.findIndex((k) => { const box = document.getElementById('card-' + k.id).closest('.card').getBoundingClientRect(); return e.clientY < box.top + box.height / 2; });
+  const { at } = landing(w, e.clientY), app = w.dataset.app, s = +w.dataset.stage;
   dragging = null; clearOver();
-  move(id, app, s, at < 0 ? shown.length : at);
+  move(chosen(), app, s, at);
   draw(true);
 });
 // Column titles: drag one onto another in the same row, or press the arrow keys on it.
@@ -450,10 +529,10 @@ board.addEventListener('dragstart', (e) => { const h = e.target.closest?.('.head
 board.addEventListener('dragover', (e) => { if (!colDrag) return; const h = headUnder(e); clearHeads(); if (h) { e.preventDefault(); if (+h.dataset.col !== colDrag.id) h.classList.add('over'); } });
 board.addEventListener('drop', (e) => { const h = headUnder(e); if (!h) return; e.preventDefault(); const { app, id } = colDrag; colDrag = dragging = null; moveCol(app, id, kept(app).indexOf(+h.dataset.col)); draw(true); });
 board.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by && db && !readOnly && e.target.dataset.do === 'col') { e.preventDefault(); const app = e.target.dataset.app, id = +e.target.dataset.i; moveCol(app, id, kept(app).indexOf(id) + by); } });
-board.addEventListener('dragend', () => { colDrag = dragging = null; clearOver(); clearHeads(); document.querySelector('.card.drag')?.classList.remove('drag'); if (pending) draw(true); });
+board.addEventListener('dragend', () => { colDrag = dragging = null; clearOver(); clearHeads(); board.querySelectorAll('.card.drag').forEach((c) => c.classList.remove('drag')); if (pending) draw(true); });
 
-// The board never shows a scroll bar. When its columns don't all fit, it moves sideways by swipe, by dragging an empty part
-// with the mouse, or with the wheel: over a row's column titles, or anywhere if the page itself has nothing to scroll.
+// The board never shows a scroll bar. When its columns don't all fit, it moves sideways by swipe or
+// with the wheel: over a row's column titles, or anywhere if the page itself has nothing to scroll.
 const wide = $('#wide');
 wide.addEventListener('wheel', (e) => {
   const page = document.scrollingElement;
@@ -461,12 +540,32 @@ wide.addEventListener('wheel', (e) => {
   if (page.scrollHeight > page.clientHeight && !e.target.closest('.head')) return;
   e.preventDefault(); wide.scrollLeft += e.deltaY * (e.deltaMode ? 30 : 1);
 }, { passive: false });
-let pan = null;
-wide.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'mouse' && e.button === 0 && wide.scrollWidth > wide.clientWidth && !e.target.closest('button,input,textarea,.card,.head,form')) pan = { x: e.clientX, left: wide.scrollLeft };
+// Dragging from an empty spot draws a lasso around cards. With Command or Shift, they join the ones already selected.
+let lasso = null;
+document.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || e.button !== 0 || !db || readOnly || dragging || e.target === document.documentElement || e.target.closest('button,input,textarea,select,.card,.head,form,dialog,#toast,#options')) return;
+  lasso = { x: e.clientX + wide.scrollLeft, y: e.clientY + scrollY, mx: e.clientX, my: e.clientY, had: e.metaKey || e.ctrlKey || e.shiftKey ? [...sel] : [], box: null };
 });
-document.addEventListener('pointermove', (e) => { if (pan) { wide.scrollLeft = pan.left + pan.x - e.clientX; getSelection().removeAllRanges(); } });
-for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { pan = null; });
+function pull() {
+  if (!lasso?.box) return;
+  const { mx, my, box, had } = lasso, edge = (at, most) => at < 36 ? -10 : at > most - 36 ? 10 : 0;
+  scrollBy(0, edge(my, innerHeight)); wide.scrollLeft += edge(mx, innerWidth);
+  const x = lasso.x - wide.scrollLeft, y = lasso.y - scrollY, left = Math.min(x, mx), top = Math.min(y, my), right = Math.max(x, mx), bottom = Math.max(y, my);
+  box.style.cssText = `left:${left}px;top:${top}px;width:${right - left}px;height:${bottom - top}px`;
+  const hit = [...board.querySelectorAll('.card')].filter((c) => { const r = c.getBoundingClientRect(); return r.left < right && r.right > left && r.top < bottom && r.bottom > top; }).map((c) => c.dataset.card);
+  const ids = [...new Set([...had, ...hit])]; if (ids.length !== sel.size || ids.some((id) => !sel.has(id))) select(ids);
+  requestAnimationFrame(pull);
+}
+document.addEventListener('pointermove', (e) => {
+  if (!lasso) return;
+  lasso.mx = e.clientX; lasso.my = e.clientY; getSelection().removeAllRanges();
+  if (lasso.box || Math.hypot(e.clientX + wide.scrollLeft - lasso.x, e.clientY + scrollY - lasso.y) < 5) return;
+  dragging = 'lasso'; lasso.box = document.createElement('div'); lasso.box.className = 'lasso'; document.body.append(lasso.box); pull();
+});
+for (const t of ['pointerup', 'pointercancel', 'blur']) (t === 'blur' ? window : document).addEventListener(t, () => {
+  if (lasso?.box) { lasso.box.remove(); dragging = null; if (pending) draw(true); }
+  lasso = null;
+});
 
 /* ---------- the changing word in the title ---------- */
 const WORDS = [['life', '#1A873B'], ['sight', '#3557DB'], ['mind', '#8145D1'], ['blood', '#CF3531'], ['soul', '#0B7C8A'], ['joy', '#B97300']];
@@ -498,6 +597,6 @@ async function boot() {
   db.collection('pages').onSnapshot((s) => { pageDocs = rows(s); seen('pages', s); });
   if (notice) say(notice);
 }
-window.pure = { ask, say }; // for the options menu
+Object.assign(window.pure ??= {}, { ask, say }); // for the options menu
 boot();
 }

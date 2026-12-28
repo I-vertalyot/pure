@@ -6,7 +6,10 @@ A calm, minimal board for apps, ideas and the rest of your life. Built with Rust
 
 - **Pages.** Each one is a separate board with its own background colour. Double-click the name of the open page to rename it or pick its colour.
 - **Rows and cards.** Every row has its own colour and its own columns. A column numbers its cards and shows the first five until you press **Show more**.
-- **Click, double-click, type.** A click selects a card, and the arrow keys then move it. A double-click edits any name or card. Enter saves, and Command+Enter (Ctrl+Enter on Windows and Linux) starts a new line.
+- **Click, double-click, type.** A click selects a card, and a double-click edits any name or card. Enter saves, and Command+Enter (Ctrl+Enter on Windows and Linux) starts a new line.
+- **Many at once.** Drag from an empty spot to draw a lasso around cards, or Command-click them. Drag them together, and a line shows where they will land. One button copies the text of all of them.
+- **From the keyboard.** The arrow keys go from card to card. With fn held down, they move the selected cards. A keyboard without fn has Page Up, Page Down, Home and End for this.
+- **Your size and font.** Command with +, − or 0 changes the size. The options menu has nine fonts.
 - **Safe to tidy up.** Pure asks before it deletes a page, a row or a column, and every deletion can be undone for 10 seconds.
 - **A copy every day.** On a Mac, Pure can save your board to iCloud Drive as a PDF at the same time each day.
 - **On all your Macs.** Turn on iCloud sync in the options menu, and your board is the same everywhere.
@@ -95,11 +98,11 @@ scripts/setup-updates.sh
 Then, for each release:
 
 1. Set the new version in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, run `cargo check` in `src-tauri`, then commit and push. Skip this for the very first release.
-2. On GitHub, open **Actions > Release** and press **Run workflow**. Pushing a tag with the same version, such as `v0.2.0`, does the same.
+2. On GitHub, open **Actions > Release** and press **Run workflow**.
 3. GitHub builds the Mac, Windows and Linux files and puts them in a draft release. Check it, then press **Publish release**. Installed apps find it the next time they start.
 
 The repository must be public, or installed apps can't download updates.
 
 ## Licence
 
-[MIT](LICENSE). The fonts, Saira and Exo 2, are under the SIL Open Font License; see `ui/fonts`.
+[MIT](LICENSE). The fonts are under the SIL Open Font License; see `ui/fonts`.

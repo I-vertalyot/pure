@@ -11,6 +11,8 @@
 <header><h1 aria-label="Pure: life"><svg class="logo" aria-hidden="true" width="38" height="38" viewBox="10 10 76 76"><circle cx="48" cy="48" r="38" fill-opacity=".24"/><path d="M10.48 42H85.52A38 38 0 1 1 10.48 42Z"/></svg><span aria-hidden="true">Pure: <span id="word">life</span></span></h1><div id="bar"><nav id="pages" aria-label="Pages"></nav>
 <div id="options"><button class="btn" id="options-button" type="button" aria-label="Options" title="Options" aria-expanded="false" aria-controls="menu"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M2 4.5h14M2 9h14M2 13.5h14"/></svg></button>
 <div id="menu" hidden>
+<div id="look"><div id="size" hidden><span>Size</span><button type="button" class="btn" id="smaller" aria-label="Smaller" title="Smaller">−</button><button type="button" id="percent" title="Back to 100%" aria-live="polite">100%</button><button type="button" class="btn" id="bigger" aria-label="Bigger" title="Bigger">+</button></div>
+<label><span>Font</span><span class="pick"><select id="font"></select><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M4 7l5 5 5-5"/></svg></span></label></div>
 <div id="sync" hidden><button type="button" class="switch" id="sync-switch" role="switch" aria-checked="false" aria-describedby="sync-text"><span>Sync with iCloud</span><i aria-hidden="true"></i></button><p id="sync-text" role="status"></p></div>
 <div id="backup" hidden><button type="button" class="switch" id="backup-switch" role="switch" aria-checked="false" aria-describedby="backup-text"><span>Daily PDF backup</span><i aria-hidden="true"></i></button><p id="backup-text" role="status"></p>
 <label id="backup-when" hidden><span>Every day at</span><input type="time" id="backup-time" required></label>
@@ -24,6 +26,7 @@
 </main>
 <dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-text"><form method="dialog"><h2 id="ask-title"></h2><p id="ask-text"></p><div class="row"><button class="btn" id="ask-no" value="no">Cancel</button><button class="btn" id="ask-yes" value="yes">Delete</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
+<script src="look.js"></script>
 <script src="store.js"></script>
 <script src="app.js"></script>
 <script src="menu.js"></script>

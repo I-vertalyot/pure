@@ -183,6 +183,14 @@ fn set_sync(pure: State<'_, Pure>, on: bool) -> Result<SyncState, String> {
     Ok(pure.sync_state())
 }
 
+/// Makes everything in the window bigger or smaller, as a browser does.
+#[tauri::command]
+fn set_zoom(window: tauri::WebviewWindow, percent: u32) -> Result<(), String> {
+    window
+        .set_zoom(f64::from(percent.clamp(50, 300)) / 100.0)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command(async)]
 fn backup_state(pure: State<'_, Pure>) -> BackupState {
     pure.backup_state()
@@ -301,6 +309,7 @@ fn main() {
             save_changes,
             sync_state,
             set_sync,
+            set_zoom,
             backup_state,
             set_backup,
             restore_backup,

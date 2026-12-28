@@ -1,18 +1,12 @@
 'use strict';
-// The options menu: syncing with iCloud, the daily backup and updating the app.
+// The part of the options menu that only the app has: syncing with iCloud, the daily backup and updating.
 if (window.__TAURI__) {
   const { core: { invoke }, event: { listen } } = window.__TAURI__;
   const $ = (id) => document.getElementById(id);
-  const button = $('options-button'), menu = $('menu'), toggle = $('sync-switch'), update = $('update-button');
+  const button = $('options-button'), toggle = $('sync-switch'), update = $('update-button');
   const tell = (id, text, bad = false) => { $(id).textContent = text; $(id).classList.toggle('bad', bad); };
 
-  const open = (yes) => { menu.hidden = !yes; button.setAttribute('aria-expanded', yes); };
-  button.addEventListener('click', () => {
-    open(menu.hidden);
-    if (!menu.hidden) invoke('backup_state').then(showBackup);
-  });
-  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#options')) open(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); button.focus(); } });
+  document.addEventListener('menu-open', () => invoke('backup_state').then(showBackup));
 
   const showSync = ({ available, on, problem }) => {
     $('sync').hidden = !available;
@@ -49,7 +43,7 @@ if (window.__TAURI__) {
   $('backup-switch').addEventListener('click', () => backup && setBackup(!backup.on, backup.time));
   $('backup-time').addEventListener('change', (e) => { if (e.target.value && e.target.value !== backup.time) setBackup(backup.on, e.target.value); });
   $('restore-button').addEventListener('click', () => {
-    open(false);
+    window.pure.closeMenu();
     window.pure.ask('Restore from backup?', `Every page goes back to how it was on ${backup.saved}. Later changes are lost, also on your other Macs.`, async () => {
       try {
         const undo = await invoke('restore_backup');

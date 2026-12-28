@@ -4,23 +4,54 @@
 @font-face{font-family:'Exo 2';font-style:normal;font-weight:100 900;font-display:block;src:url(fonts/exo-2-cyrillic-ext-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20, U+A0, U+462-463, U+46A-46B, U+472-475, U+48A-48F, U+492-4AF, U+4B2-4FF, U+510-513, U+51A-51D, U+524-529, U+52E-52F}
 @font-face{font-family:'Exo 2';font-style:normal;font-weight:100 900;font-display:block;src:url(fonts/exo-2-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116}
 
+@font-face{font-family:'Exo 2';font-style:normal;font-weight:100 900;font-display:block;src:url(fonts/exo-2-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1CC, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259, U+2B9-2BA, U+2BC, U+2BE-2BF, U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E37, U+1E3A-1E3B, U+1E42-1E49, U+1E4C-1E53, U+1E5A-1E5B, U+1E5E-1E69, U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD, U+2113}
+@font-face{font-family:'Exo 2';font-style:normal;font-weight:100 900;font-display:block;src:url(fonts/exo-2-latin-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:block;src:url(fonts/manrope-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20, U+A0, U+400-45F, U+490-491, U+2116}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:block;src:url(fonts/manrope-cyrillic-ext-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20, U+A0, U+4AE-4AF, U+4BA-4BB, U+4E8-4E9, U+20B4}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:block;src:url(fonts/manrope-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20, U+A0, U+100-113, U+116-12B, U+12E-130, U+134-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-17E, U+192, U+1A0-1A1, U+1AF-1B0, U+218-21B, U+259, U+2C7, U+2DD, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A3, U+20A9-20AB, U+20AE, U+20B1, U+20B4, U+20B9-20BA, U+20BD, U+20BF}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:block;src:url(fonts/manrope-latin-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:300 900;font-display:block;src:url(fonts/rubik-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:300 900;font-display:block;src:url(fonts/rubik-cyrillic-ext-wght-normal.woff2) format('woff2');unicode-range:U+20, U+A0, U+462-463, U+46A-46B, U+472-475, U+492-49D, U+4A0-4A5, U+4AA-4AB, U+4AE-4AF, U+4B6-4BB, U+4C0-4C2, U+4CB-4CC, U+4CF-4D9, U+4DC-4DF, U+4E2-4E9, U+4EE-4F9, U+51A-51D, U+524-525, U+20B4}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:300 900;font-display:block;src:url(fonts/rubik-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+20, U+A0, U+100-130, U+132-151, U+154-161, U+164-17F, U+192, U+1FC-1FF, U+218-21B, U+237, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+2020, U+20AA, U+20AE, U+20B4, U+20B8-20B9, U+20BD}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:300 900;font-display:block;src:url(fonts/rubik-latin-wght-normal.woff2) format('woff2');unicode-range:U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
+@font-face{font-family:'Jura';font-style:normal;font-weight:300 700;font-display:block;src:url(fonts/jura-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+301, U+400-40C, U+40E-45C, U+45E-45F, U+490-491, U+2116}
+@font-face{font-family:'Jura';font-style:normal;font-weight:300 700;font-display:block;src:url(fonts/jura-cyrillic-ext-wght-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+462-463, U+472-473}
+@font-face{font-family:'Jura';font-style:normal;font-weight:300 700;font-display:block;src:url(fonts/jura-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+100-130, U+134-148, U+14A-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1CC, U+1E6-1E7, U+1EA-1EB, U+1F1-1F3, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E02-1E03, U+1E0A-1E0B, U+1E1E-1E1F, U+1E40-1E41, U+1E56-1E57, U+1E60-1E61, U+1E6A-1E6B, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD}
+@font-face{font-family:'Jura';font-style:normal;font-weight:300 700;font-display:block;src:url(fonts/jura-latin-wght-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215, U+FFFD}
+@font-face{font-family:'Comfortaa';font-style:normal;font-weight:300 700;font-display:block;src:url(fonts/comfortaa-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116}
+@font-face{font-family:'Comfortaa';font-style:normal;font-weight:300 700;font-display:block;src:url(fonts/comfortaa-cyrillic-ext-wght-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+462-463, U+46A-46B, U+472-475, U+492-49D, U+4A0-4A5, U+4AA-4AB, U+4AE-4AF, U+4B6-4BB, U+4C0-4C2, U+4CB-4CC, U+4CF-4D9, U+4DC-4DF, U+4E2-4E9, U+4EE-4F9, U+51A-51D, U+20B4}
+@font-face{font-family:'Comfortaa';font-style:normal;font-weight:300 700;font-display:block;src:url(fonts/comfortaa-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CE, U+1D4, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2113}
+@font-face{font-family:'Comfortaa';font-style:normal;font-weight:300 700;font-display:block;src:url(fonts/comfortaa-latin-wght-normal.woff2) format('woff2');unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:200 900;font-display:block;src:url(fonts/unbounded-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+20, U+A0, U+301, U+400-45F, U+490-491, U+2116}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:200 900;font-display:block;src:url(fonts/unbounded-cyrillic-ext-wght-normal.woff2) format('woff2');unicode-range:U+20, U+A0, U+20B4}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:200 900;font-display:block;src:url(fonts/unbounded-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+20, U+A0, U+100-130, U+132-151, U+154-181, U+186-18A, U+18E-194, U+196-1A1, U+1A4-1A5, U+1A9-1AA, U+1AC-1B9, U+1C0-1F5, U+1F8-220, U+226-233, U+237-23E, U+241-254, U+256-257, U+259, U+25B, U+25F-261, U+263-26A, U+26C, U+26F, U+271-272, U+275, U+278, U+27D-27E, U+283-284, U+288-28C, U+28E, U+292, U+294-295, U+298, U+29D, U+2A7, U+2B0-2B3, U+2B7-2B9, U+2BC, U+2BE-2C1, U+2C7-2C9, U+2DD, U+2E1-2E3, U+300-301, U+303-304, U+308-309, U+323, U+329, U+1D7D, U+1DBB, U+1DBF, U+1E00-1E9B, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2C63-2C66, U+2C6D-2C70, U+2C72-2C73, U+A726-A727, U+A78B-A78D, U+A798-A799, U+A7AA, U+A7AC-A7AE, U+A7B2-A7B7}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:200 900;font-display:block;src:url(fonts/unbounded-latin-wght-normal.woff2) format('woff2');unicode-range:U+20-7E, U+A0-B4, U+B6-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+329, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215}
+@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:block;src:url(fonts/literata-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+20, U+A0, U+301, U+401-44F, U+451-45F, U+490-491, U+4B0-4B1, U+2116}
+@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:block;src:url(fonts/literata-cyrillic-ext-wght-normal.woff2) format('woff2');unicode-range:U+20, U+A0, U+462-463, U+46A-46B, U+492-493, U+496-497, U+49A-49B, U+4A2-4A3, U+4AE-4AF, U+4BA-4BB, U+4D8-4D9, U+4E8-4E9, U+20B4}
+@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:block;src:url(fonts/literata-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+20, U+A0, U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1DC, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+251, U+259, U+261, U+2B9-2BA, U+2BC, U+2BE-2BF, U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E3B, U+1E42-1E49, U+1E4C-1E53, U+1E5A-1E69, U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2113}
+@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:block;src:url(fonts/literata-latin-wght-normal.woff2) format('woff2');unicode-range:U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:100 800;font-display:block;src:url(fonts/jetbrains-mono-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20, U+A0, U+301, U+401-40C, U+40E-44F, U+451-45C, U+45E-45F, U+490-491, U+2116}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:100 800;font-display:block;src:url(fonts/jetbrains-mono-cyrillic-ext-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20, U+A0, U+4AE-4AF, U+4E8-4E9}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:100 800;font-display:block;src:url(fonts/jetbrains-mono-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20, U+A0, U+100-130, U+134-151, U+154-17F, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1E6-1E7, U+1EA-1EB, U+1F4-1F5, U+1FC-1FF, U+218-21B, U+232-233, U+237, U+259, U+2B9-2BA, U+2BC, U+2C7, U+2C9, U+2DD, U+2F3, U+2F7, U+300-301, U+303-304, U+308-309, U+323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20AB, U+20AE, U+20BD, U+20BF, U+2113}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:100 800;font-display:block;src:url(fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2');unicode-range:U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF}
+
 /* Soft grey: one moulded surface. Raised = you can press or move it, pressed in = it holds things. Each app has one bright colour: its badge, plus signs, ticks and open card. */
 :root{color-scheme:light;--bg:#E6E5E3;--ink:#1E1F23;--mute:#56575D;--blue:#1F6FDB;--red:#A3271F;
 --face:linear-gradient(145deg,#F4F3F2,#E7E6E4);--grey:linear-gradient(180deg,#B4B6BC,#9C9EA6);
 --up:3px 4px 8px #B3B1AE,-2px -2px 5px #FFF,inset 1px 1px 0 #FFF;--up-s:2px 3px 6px #B9B7B4,-2px -2px 4px #FFF;
 --in:inset 3px 3px 7px #BBB9B6,inset -3px -3px 6px #FBFBFA}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 Saira,'Exo 2','Arial Narrow',sans-serif;overflow-x:clip}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.35 var(--font,Saira,'Exo 2','Arial Narrow',sans-serif);overflow-x:clip}
 h1,h2,h3,p{margin:0}
 [hidden]{display:none!important}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .btn{min-height:44px;padding:0 18px;border-radius:12px;background:var(--face);box-shadow:var(--up-s);font-weight:500}
 .btn.main{background:var(--grey);color:#15161A;font-weight:600}
 .btn:active,.plus:active{box-shadow:inset 2px 3px 6px #8F8F93}
 svg{fill:none;stroke:currentColor;stroke-width:2;flex:none}
-input,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid #F6F6F5;border-radius:10px;background:#E1E0DE;box-shadow:var(--in)}
+input,textarea,select{width:100%;min-height:44px;padding:9px 12px;border:1px solid #F6F6F5;border-radius:10px;background:#E1E0DE;box-shadow:var(--in)}
 textarea{display:block;resize:vertical;min-height:72px}
 ::placeholder{color:var(--mute);opacity:1}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{font-size:16px;color:var(--ink)}
@@ -64,8 +95,9 @@ h1{font-size:34px;line-height:1.1;font-weight:600;display:flex;align-items:cente
 .say{padding:26px 4px;color:var(--mute);max-width:60ch}
 .app{padding:18px;margin-bottom:24px;border-radius:20px;background:linear-gradient(145deg,#EDECEA,#E2E1DF);box-shadow:10px 12px 22px #BFBDBA,-8px -8px 18px #FFF,inset 1px 1px 0 #FFF}
 .about{position:relative;padding:4px 8px 4px 4px;display:flex;flex-direction:column;gap:4px;color:var(--mute)}
-.about .x{top:52px;right:11px;opacity:0;pointer-events:none;transition:opacity .15s}.about .x:focus-visible{opacity:1;pointer-events:auto}
-@media(hover:hover){.about:hover .x{opacity:1;pointer-events:auto}}
+.about .x{top:auto;right:auto;left:0;bottom:0;width:44px;opacity:0;pointer-events:none;transition:opacity .15s}.about .x:focus-visible{opacity:1;pointer-events:auto}.about .x:hover{background:#DFDEDC}
+@media(hover:hover){.app:hover .about .x{opacity:1;pointer-events:auto}}
+@media(min-width:1081px){.about:has(.x){padding-bottom:48px}}
 .about h3{color:var(--ink);font-size:22px;line-height:1.2;font-weight:600;overflow-wrap:anywhere}
 .about-note{white-space:pre-line;overflow-wrap:anywhere;font-size:15px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -77,13 +109,23 @@ h1{font-size:34px;line-height:1.1;font-weight:600;display:flex;align-items:cente
 .about h3 button{min-height:44px;margin:0 0 0 -8px;padding:4px 8px;border-radius:10px;font-weight:600;text-align:left;overflow-wrap:anywhere}
 .about h3 button:hover{background:#EFEEEC;box-shadow:var(--up-s)}
 #wide{padding-bottom:28px!important}
-.well{min-height:128px;padding:10px;border-radius:14px;background:#DFDEDC;box-shadow:var(--in);display:flex;flex-direction:column;gap:10px}
+.well{position:relative;container-type:inline-size;min-height:128px;padding:10px;border-radius:14px;background:#DFDEDC;box-shadow:var(--in);display:flex;flex-direction:column;gap:10px}
 .well.over{box-shadow:var(--in),inset 0 0 0 2px var(--l)}
 .card{position:relative;border-radius:10px;background:var(--face);box-shadow:var(--up)}
 .card[draggable=true]{cursor:grab}
-.card.open,.card.sel{box-shadow:3px 4px 8px #B3B1AE,0 0 0 2px var(--l)}.card.sel>[id]{outline:0}
-.card.drag{opacity:.45}
-.card>[id]{width:100%;min-height:48px;padding:10px 40px 10px 12px;border-radius:10px;text-align:left;font-weight:500;display:flex;align-items:baseline;gap:10px;cursor:inherit;padding-block:13px}
+.card.open{box-shadow:3px 4px 8px #B3B1AE,0 0 0 2px var(--l)}
+/* A selected card has the row's colour, in the deeper shade that white can be read on. The last one selected shows the buttons. */
+.card.sel{background:var(--l);color:#FFF;box-shadow:3px 4px 8px #A9A7A4}.card.sel b{color:#FFF}.card.sel>[id]:focus-visible{outline:0}
+.tools{display:none;position:absolute;top:2px;right:2px}.card.cur .tools{display:flex}.card.cur>[id]{padding-right:84px}
+.tools button{position:static;width:40px;height:44px;border-radius:9px;display:grid;place-items:center;color:#FFF}.tools button:hover{color:#FFF;background:#00000026}.tools button:focus-visible{outline-color:#FFF;outline-offset:-4px}
+@container(max-width:210px){.card.cur .tools{position:static;justify-content:flex-end;margin-top:-6px}.card.cur>[id]{padding-right:12px}}
+.spot{position:absolute;z-index:2;left:10px;right:10px;height:6px;margin-top:-3px;border-radius:3px;background:var(--l);pointer-events:none}
+.lasso{position:fixed;z-index:5;border:2px dashed var(--deep,#56575D);border-radius:8px;background:color-mix(in srgb,var(--deep,#56575D),transparent 86%);pointer-events:none}
+.pile{position:fixed;top:-400px;left:0;padding:0 14px 8px 0;margin:0}
+.pile span{display:block;margin-top:14px;padding:13px 12px;border-radius:10px;background:var(--l);color:#FFF;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:7px 7px 0 color-mix(in srgb,var(--l),#000 30%)}
+.pile b{position:absolute;top:0;right:0;min-width:30px;height:30px;padding:0 8px;border-radius:10px;background:#1E1F23;color:#FFF;font-weight:600;display:grid;place-items:center}
+.card.drag{opacity:.35}.card.drag .tools{display:none}
+.card>[id]{width:100%;min-height:48px;padding:13px 12px;border-radius:10px;text-align:left;font-weight:500;display:flex;align-items:baseline;gap:10px;cursor:inherit}
 .card b{flex:none;min-width:12px;color:var(--l);font-weight:600;font-variant-numeric:tabular-nums}
 .x{position:absolute;top:2px;right:0;width:40px;height:44px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}.x:hover{color:var(--red)}
 .card>[id] span{overflow-wrap:anywhere;hyphens:auto;white-space:pre-line}
@@ -101,16 +143,16 @@ h1{font-size:34px;line-height:1.1;font-weight:600;display:flex;align-items:cente
 .plus:hover{background:var(--face)}
 .appform{display:grid;gap:14px;max-width:560px}
 .appform h3{font-size:22px;font-weight:600}
-@media(min-width:1081px){#wide.many>*{min-width:calc(300px + var(--n,3)*160px)}.many .about{position:sticky;left:-40px;z-index:1;margin:-18px 0 -18px -18px;padding:22px 8px 18px 22px;border-radius:20px 0 0 20px;background:#EAE9E7}.many .about .x{top:70px}}
+@media(min-width:1081px){#wide.many>*{min-width:calc(300px + var(--n,3)*160px)}.many .about{position:sticky;left:-40px;z-index:1;margin:-18px 0 -18px -18px;padding:22px 8px 18px 22px;border-radius:20px 0 0 20px;background:#EAE9E7}.many .about .x{left:18px;bottom:18px}.many .about:has(.x){padding-bottom:66px}}
 @media(max-width:1080px){
 main{padding:28px 20px 120px}
 #wide{margin:-24px -20px 0;padding:24px 20px 48px}#wide>*{min-width:calc(var(--n,3)*130px + 74px)}
 .grid,.grid.full{grid-template-columns:repeat(var(--n),minmax(0,1fr)) 36px;grid-template-rows:auto auto 1fr;gap:10px}.grid.full{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
 .about{grid-area:1/1/2/-1;padding:4px 4px 6px}.head{grid-area:2/calc(var(--i) + 1)}.well{grid-area:3/calc(var(--i) + 1)}.new-col{grid-row:2/4}
-.about>*{position:sticky;left:4px;width:max-content;max-width:min(100%,80vw)}.about .x{position:static;order:3}
+.about>*{position:sticky;left:4px;width:max-content;max-width:min(100%,80vw)}.about .x{position:absolute;left:auto;right:0;top:2px;bottom:auto;max-width:none}
 .head h4{font-size:16px}.head h4 button{padding:6px 0 6px 10px}.head{gap:2px}.head .x{width:28px;margin-left:0;margin-right:2px}
 .app{padding:14px}.well{padding:8px}
-.card>[id]{font-size:15px;padding:13px 26px 13px 9px;gap:7px}.card>.x{width:28px}.card .title{padding:12px 26px 8px 9px;font-size:15px}.more{padding:0 10px 10px}
+.card>[id]{font-size:15px;padding:13px 9px;gap:7px}.card>.x{width:28px}.card .title{padding:12px 26px 8px 9px;font-size:15px}.more{padding:0 10px 10px}
 }
 @media(max-width:640px){
 main{padding:22px 16px 120px}
@@ -126,8 +168,8 @@ h1{font-size:32px}
 #ask .row{justify-content:flex-end}#ask-yes{background:#CF3531;color:#FFF;font-weight:600}
 /* A page can have its own background colour. Only what lies straight on the background changes: its shadows are mixed from the colour. Everything else stays grey. */
 body[data-color]{background:var(--page);--edge:color-mix(in srgb,var(--page),#000 20%);--lit:color-mix(in srgb,var(--page),#FFF 38%);--lift:3px 4px 8px var(--edge),-2px -2px 5px var(--lit),inset 1px 1px 0 #FFF}
-body[data-color]:not([data-color=white]){--blue:#1E1F23}
-body[data-color]:not([data-color=white]) #word{color:var(--ink)!important}
+body[data-color]{--blue:#1E1F23}
+body[data-color] #word{color:var(--ink)!important}
 :where(body[data-color]) .tab,.btn:where(body[data-color] :is(#new-page,#new-app,#options-button)){box-shadow:var(--lift)}
 :where(body[data-color]) .app{box-shadow:10px 12px 22px color-mix(in srgb,var(--page),#000 17%),-8px -8px 18px var(--lit),inset 1px 1px 0 #FFF}
 :where(body[data-color]) .say{color:var(--ink)}
@@ -143,7 +185,11 @@ body[data-color]:not([data-color=white]) #word{color:var(--ink)!important}
 #options-button:hover{color:var(--ink)}
 #options-button[aria-expanded=true]{background:#DFDEDC;box-shadow:var(--in);color:#086672}
 #options-button.new{background:linear-gradient(145deg,#33A6B5,#1597A8);color:#FFF}
-#menu{position:absolute;z-index:3;top:60px;right:0;width:300px;max-width:calc(100vw - 32px);padding:18px;border-radius:20px;background:linear-gradient(145deg,#F1F0EF,#E6E5E3);box-shadow:10px 14px 30px #A9A7A4,-6px -6px 16px #FFF,inset 1px 1px 0 #FFF;display:grid;gap:18px}
+#menu{position:absolute;z-index:3;top:60px;right:0;width:324px;max-width:calc(100vw - 32px);padding:18px;border-radius:20px;background:linear-gradient(145deg,#F1F0EF,#E6E5E3);box-shadow:10px 14px 30px #A9A7A4,-6px -6px 16px #FFF,inset 1px 1px 0 #FFF;display:grid;gap:18px}
+#menu{max-height:calc(100vh - 170px);overflow-y:auto;scrollbar-width:none}
+#look{display:grid;gap:10px}#size{display:flex;align-items:center;gap:8px;font-weight:500}#size span{flex:1}#menu #size .btn{width:44px;padding:0;font-size:22px;line-height:1}#percent{min-width:56px;min-height:44px;border-radius:10px;font-weight:500;font-variant-numeric:tabular-nums}
+#menu #look label{margin:0;font-weight:500}#look .pick{position:relative}#look .pick svg{position:absolute;right:10px;top:13px;pointer-events:none;color:var(--mute)}
+#menu #look select{-webkit-appearance:none;appearance:none;padding-right:34px;width:186px;font-weight:500;cursor:pointer}
 #menu p{margin-top:8px;font-size:14px;color:var(--mute)}
 #menu p.bad{color:var(--red)}
 #menu .btn{width:100%}#restore-button{margin-top:12px}
