@@ -128,10 +128,10 @@ h1{font-size:34px;line-height:1.1;font-weight:600;display:flex;align-items:cente
 .card>[id]{width:100%;min-height:48px;padding:13px 12px;border-radius:10px;text-align:left;font-weight:500;display:flex;align-items:baseline;gap:10px;cursor:inherit}
 .card b{flex:none;min-width:12px;color:var(--l);font-weight:600;font-variant-numeric:tabular-nums}
 .x{position:absolute;top:2px;right:0;width:40px;height:44px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}.x:hover{color:var(--red)}
-.card>[id] span{overflow-wrap:anywhere;hyphens:auto;white-space:pre-line}
+.card>[id] span{overflow-wrap:anywhere;hyphens:auto;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.card.full>[id] span{display:block}
 .show{min-height:44px;padding:0 12px;border-radius:10px;color:var(--l);font-weight:600;text-align:left}.show:hover{background:#E9E8E6}
 .well>form textarea{min-height:44px;resize:none;overflow:hidden}
-.more{padding:0 12px 12px;display:grid;gap:12px}
+.more{display:none;padding:0 12px 12px}.card.full .more{display:grid;gap:12px}
 .more p{font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
 .del{color:var(--red)}
 .card .title,.card .note{min-height:0;border:0;border-radius:10px;background:none;box-shadow:none;resize:none;overflow:hidden;outline:0;line-height:1.35}

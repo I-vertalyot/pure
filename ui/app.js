@@ -34,6 +34,8 @@ const got = { apps: false, items: false, cols: false, pages: false };
 let ui = { open: null, edit: null, draft: {}, more: {} };
 // The selected cards' ids, and the one of them that shows the buttons and that the arrow keys start from.
 let sel = new Set(), cur = null;
+// Only one selected card opens, and not while the mouse is held, so that the board doesn't jump.
+const isFull = (id) => readOnly ? ui.open === id : sel.size === 1 && cur === id && !dragging;
 
 const pages = () => (pageDocs.some((p) => p.id === MAIN) ? pageDocs : [{ id: MAIN, name: 'Page 1', order: 0 }, ...pageDocs]).filter((p) => !p.gone).sort(byOrder);
 const pageOf = (a) => a.page || MAIN;
@@ -98,8 +100,8 @@ function cardHtml(k, at) {
   if (isEdit('item', k.id)) return `<article class="card open" data-card="${id}"><form data-form="item">
 <textarea class="title" id="it-${id}" rows="1" maxlength="${TITLE_MOST}" aria-label="Item text. Enter saves, Command and Enter starts a new line. Clear it to delete the item.">${val('it-' + k.id, k.title)}</textarea>
 ${ui.note || (ui.draft['in-' + k.id] ?? k.note) ? `<textarea class="note" id="in-${id}" rows="1" maxlength="${NOTE_MOST}" aria-label="Note" placeholder="Write a note">${val('in-' + k.id, k.note)}</textarea>` : '<button type="button" class="btn" data-do="note">Add a note</button>'}</form>${cross}</article>`;
-  const open = readOnly && ui.open === k.id;
-  return `<article class="card${open ? ' open' : ''}${sel.has(k.id) ? ' sel' : ''}${cur === k.id ? ' cur' : ''}" data-card="${id}" draggable="${!readOnly}"><button type="button" id="card-${id}" data-do="${readOnly ? 'open' : 'item'}" data-id="${id}"${readOnly ? ` aria-expanded="${open}"` : ''}><b>${at + 1}</b><span>${esc(k.title)}</span></button>${readOnly ? '' : `<div class="tools"><button type="button" class="copy" data-do="copy" aria-label="Copy the text" title="Copy the text">${COPY}</button>${cross}</div>`}${open && k.note ? `<div class="more"><p>${esc(k.note)}</p></div>` : ''}</article>`;
+  const open = readOnly && ui.open === k.id; // cards show three lines, and the open or only selected one shows everything
+  return `<article class="card${open ? ' open' : ''}${sel.has(k.id) ? ' sel' : ''}${cur === k.id ? ' cur' : ''}${isFull(k.id) ? ' full' : ''}" data-card="${id}" draggable="${!readOnly}"><button type="button" id="card-${id}" data-do="${readOnly ? 'open' : 'item'}" data-id="${id}"${readOnly ? ` aria-expanded="${open}"` : ''}><b>${at + 1}</b><span>${esc(k.title)}</span></button>${readOnly ? '' : `<div class="tools"><button type="button" class="copy" data-do="copy" aria-label="Copy the text" title="Copy the text">${COPY}</button>${cross}</div>`}${k.note ? `<div class="more"><p>${esc(k.note)}</p></div>` : ''}</article>`;
 }
 function wellHtml(a, s) {
   const key = a.id + '-' + s, id = esc(key), all = cell(a.id, s), name = esc(colName(a.id, s)), over = all.length - SHOWN;
@@ -294,9 +296,9 @@ function addItem(key, title) {
   return true;
 }
 function edit(e, field) { commit(); ui.note = false; ui.edit = e; ui.draft = {}; draw(true, field); }
-// Puts cards at a place in a column, counted from 0 without them, or at its end.
+// Puts cards at a place in a column, counted from 0 without the selected ones, or at its end.
 function move(ks, app, s, to) {
-  const ids = new Set(ks.map((k) => k.id)), there = cell(app, s).filter((x) => !ids.has(x.id)), at = Math.min(to ?? there.length, there.length);
+  const ids = new Set(ks.map((k) => k.id)), there = cell(app, s).filter((x) => !ids.has(x.id) && !sel.has(x.id)), at = Math.min(to ?? there.length, there.length);
   const before = there[at - 1]?.order ?? (there[at]?.order ?? 1) - ks.length - 1, after = there[at]?.order ?? before + ks.length + 1, gap = (after - before) / (ks.length + 1);
   const orders = ks.map((_, i) => before + gap * (i + 1));
   if (at + ks.length > SHOWN) ui.more[app + '-' + s] = true;
@@ -310,7 +312,7 @@ const rowsInOrder = () => apps.slice().sort(byOrder);
 const chosen = () => rowsInOrder().flatMap((a) => colIds(a.id).flatMap((s) => cell(a.id, s))).filter((k) => sel.has(k.id));
 function select(ids, active = ids.at(-1) ?? null) {
   sel = new Set(ids); cur = active;
-  board.querySelectorAll('.card').forEach((c) => { c.classList.toggle('sel', sel.has(c.dataset.card)); c.classList.toggle('cur', c.dataset.card === cur); });
+  board.querySelectorAll('.card').forEach((c) => { c.classList.toggle('sel', sel.has(c.dataset.card)); c.classList.toggle('cur', c.dataset.card === cur); c.classList.toggle('full', isFull(c.dataset.card)); });
 }
 // Selects one card with the keyboard. A card that is hidden under "Show more" is shown first.
 function goTo(k) {
@@ -340,25 +342,28 @@ function walk(key) {
 }
 // fn and an arrow key move the selected cards. A Mac sends these as Page Up, Page Down, Home and End.
 const MOVES = { PageUp: 'up', PageDown: 'down', Home: 'left', End: 'right' };
+let place = null; // where the cards were before they went sideways, so that a short column on the way doesn't change it
 function step(way) {
   const ks = chosen(); if (!ks.length) return;
+  const who = [...sel].join();
   const cells = new Map(); ks.forEach((k) => { const key = k.app + '-' + stage(k); cells.set(key, (cells.get(key) || []).concat(k)); });
   if (way === 'left' || way === 'right') {
-    const by = way === 'left' ? -1 : 1, groups = [...cells.values()].map((g) => ({ g, to: near(g[0].app, stage(g[0]), by) }));
-    groups.forEach(({ g, to }) => { if (to !== undefined) move(g, g[0].app, to); });
-  } else cells.forEach((g, key) => {
+    const by = way === 'left' ? -1 : 1, groups = [...cells.values()].map((g) => ({ g, to: near(g[0].app, stage(g[0]), by), at: cell(g[0].app, stage(g[0])).indexOf(g[0]) }));
+    if (place?.who !== who) place = { who, at: new Map(ks.map((k) => [k.id, groups.find(({ g }) => g.includes(k)).at])) };
+    groups.forEach(({ g, to }) => { if (to !== undefined) move(g, g[0].app, to, place.at.get(g[0].id)); });
+  } else { place = null; cells.forEach((g, key) => {
     const list = cell(g[0].app, stage(g[0])), next = way === 'up' ? list.slice() : list.slice().reverse();
     for (let i = 1; i < next.length; i++) if (sel.has(next[i].id) && !sel.has(next[i - 1].id)) [next[i - 1], next[i]] = [next[i], next[i - 1]];
     if (way === 'down') next.reverse();
     if (next.some((k, i) => i >= SHOWN && sel.has(k.id))) ui.more[key] = true;
     const orders = list.map((k) => k.order), fine = orders.every((x, i) => !i || x > orders[i - 1]);
     next.forEach((k, i) => { const order = fine ? orders[i] : i + 1; if (order !== k.order) patch('items/' + k.id, { order }); });
-  });
+  }); }
   want = 'card-' + cur;
 }
-// The text of the selected cards, each with its note under it.
+// The text of the selected cards, each with its number in front and its note under it.
 function copySelected() {
-  const text = chosen().map((k) => k.title + (k.note ? '\n' + k.note : '')).join('\n'); if (!text) return;
+  const text = chosen().map((k) => `${cell(k.app, stage(k)).indexOf(k) + 1}. ${k.title}` + (k.note ? '\n' + k.note : '')).join('\n'); if (!text) return;
   const was = document.activeElement, t = document.createElement('textarea');
   t.value = text; t.style.cssText = 'position:fixed;top:0;left:-999px'; document.body.append(t); t.focus({ preventScroll: true }); t.select();
   const done = document.execCommand('copy');
@@ -432,9 +437,11 @@ const saves = {
 // Things that rename or open on a double-click. Two quick clicks count, because a phone does not always report a double-click.
 let last = { id: '', at: 0 };
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-do]'); if (!b || !(db || b.dataset.do === 'undo')) return;
-  const now = performance.now(), twice = !!b.id && b.id === last.id && (e.detail > 1 || now - last.at < 450);
-  last = { id: b.id, at: now };
+  const now = performance.now(), card = e.detail === 2 && now - last.at < 700 && last.id.startsWith('card-') && document.getElementById(last.id);
+  // The first click opens a card and closes another, so the second can meet something else. It still belongs to the first card.
+  const b = card || e.target.closest('[data-do]'); if (!b || !(db || b.dataset.do === 'undo')) return;
+  const twice = !!b.id && b.id === last.id && (e.detail > 1 || now - last.at < 450);
+  last = { id: twice ? '' : b.id, at: now };
   if (b.id && b.dataset.do !== 'pageColor') b.focus({ preventScroll: true }); // Safari and the Mac app don't do this by themselves
   acts[b.dataset.do](b.dataset, twice, e);
 });
@@ -497,8 +504,8 @@ function landing(w, y) {
 }
 board.addEventListener('dragstart', (e) => {
   const c = e.target.closest?.('[data-card]'); if (!c || readOnly) return;
-  if (!sel.has(c.dataset.card)) select([c.dataset.card]);
-  const ks = chosen(); dragging = c.dataset.card;
+  dragging = c.dataset.card; if (!sel.has(dragging)) select([dragging]);
+  const ks = chosen(); place = null;
   e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ks.map((k) => k.title).join('\n'));
   if (ks.length > 1) { // a small pile with the number of cards
     const pile = document.createElement('div'); pile.className = 'pile'; pile.style.cssText = c.closest('.app').getAttribute('style') + `;width:${Math.min(c.offsetWidth, 260)}px`;
@@ -529,7 +536,7 @@ board.addEventListener('dragstart', (e) => { const h = e.target.closest?.('.head
 board.addEventListener('dragover', (e) => { if (!colDrag) return; const h = headUnder(e); clearHeads(); if (h) { e.preventDefault(); if (+h.dataset.col !== colDrag.id) h.classList.add('over'); } });
 board.addEventListener('drop', (e) => { const h = headUnder(e); if (!h) return; e.preventDefault(); const { app, id } = colDrag; colDrag = dragging = null; moveCol(app, id, kept(app).indexOf(+h.dataset.col)); draw(true); });
 board.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by && db && !readOnly && e.target.dataset.do === 'col') { e.preventDefault(); const app = e.target.dataset.app, id = +e.target.dataset.i; moveCol(app, id, kept(app).indexOf(id) + by); } });
-board.addEventListener('dragend', () => { colDrag = dragging = null; clearOver(); clearHeads(); board.querySelectorAll('.card.drag').forEach((c) => c.classList.remove('drag')); if (pending) draw(true); });
+board.addEventListener('dragend', () => { colDrag = dragging = null; clearOver(); clearHeads(); board.querySelectorAll('.card.drag').forEach((c) => c.classList.remove('drag')); select([...sel], cur); if (pending) draw(true); });
 
 // The board never shows a scroll bar. When its columns don't all fit, it moves sideways by swipe or
 // with the wheel: over a row's column titles, or anywhere if the page itself has nothing to scroll.
@@ -563,7 +570,7 @@ document.addEventListener('pointermove', (e) => {
   dragging = 'lasso'; lasso.box = document.createElement('div'); lasso.box.className = 'lasso'; document.body.append(lasso.box); pull();
 });
 for (const t of ['pointerup', 'pointercancel', 'blur']) (t === 'blur' ? window : document).addEventListener(t, () => {
-  if (lasso?.box) { lasso.box.remove(); dragging = null; if (pending) draw(true); }
+  if (lasso?.box) { lasso.box.remove(); dragging = null; select([...sel], cur); if (pending) draw(true); }
   lasso = null;
 });
 

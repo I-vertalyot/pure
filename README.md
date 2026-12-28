@@ -5,9 +5,9 @@ A calm, minimal board for apps, ideas and the rest of your life. Built with Rust
 ![Pure, showing a page called Apps with two rows of numbered cards, each row with its own columns](docs/screenshot.png)
 
 - **Pages.** Each one is a separate board with its own background colour. Double-click the name of the open page to rename it or pick its colour.
-- **Rows and cards.** Every row has its own colour and its own columns. A column numbers its cards and shows the first five until you press **Show more**.
+- **Rows and cards.** Every row has its own colour and its own columns. A column numbers its cards and shows the first five until you press **Show more**. A long card shows three lines until you select it.
 - **Click, double-click, type.** A click selects a card, and a double-click edits any name or card. Enter saves, and Command+Enter (Ctrl+Enter on Windows and Linux) starts a new line.
-- **Many at once.** Drag from an empty spot to draw a lasso around cards, or Command-click them. Drag them together, and a line shows where they will land. One button copies the text of all of them.
+- **Many at once.** Drag from an empty spot to draw a lasso around cards, or Command-click them. Drag them together, and a line shows where they will land. One button copies their text, with the numbers.
 - **From the keyboard.** The arrow keys go from card to card. With fn held down, they move the selected cards. A keyboard without fn has Page Up, Page Down, Home and End for this.
 - **Your size and font.** Command with +, − or 0 changes the size. The options menu has nine fonts.
 - **Safe to tidy up.** Pure asks before it deletes a page, a row or a column, and every deletion can be undone for 10 seconds.
