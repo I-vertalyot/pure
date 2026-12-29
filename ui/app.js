@@ -4,9 +4,10 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const svg = (d, n = 18) => `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 18 18"><path d="${d}"/></svg>`;
 const PLUS = svg('M9 3v12M3 9h12'), TICK = svg('M3 9.5l4 4 8-9');
-const CROSS = svg('M4.5 4.5l9 9M13.5 4.5l-9 9', 16), COPY = svg('M8.5 6.5h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM11.5 3H5a2 2 0 0 0-2 2v6.5');
+const CROSS = svg('M4.5 4.5l9 9M13.5 4.5l-9 9', 16), PIC = svg('M4 3h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM2.5 13l4-4 3 3 2-2 4 4', 16), CHAIN = svg('M7.5 10.5l3-3M8 5l1.5-1.5a3.2 3.2 0 0 1 4.5 4.5L12.5 9.5M10 13l-1.5 1.5A3.2 3.2 0 0 1 4 10l1.5-1.5', 16), COPY = svg('M8.5 6.5h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM11.5 3H5a2 2 0 0 0-2 2v6.5');
 // How many cards a column shows before "Show more", and how long a card's text and note can be.
-const SHOWN = 5, TITLE_MOST = 2000, NOTE_MOST = 10000;
+const SHOWN = 5, TITLE_MOST = 2000, NOTE_MOST = 10000, PICS_MOST = 12;
+// A card's images field lists its images: {id, w, h}. The files are kept apart from the board, see store.js.
 // Every row has its own columns, in board/<row id>: c<id> = a title and order = the ids shown. An item's stage is a column id, which never changes.
 // A row without that document, from before rows had their own, uses its page's: board/columns for the first page, board/<page id> for another.
 // An app row's note is stored in its status field.
@@ -25,7 +26,7 @@ const pageHue = (p) => Object.hasOwn(PAGE_HUES, p?.color) ? p.color : 'grey';
 const NAMES = ['Idea', 'Doing', 'Done'], MOST = 12;
 const board = $('#board'), toast = $('#toast');
 
-let db = null, readOnly = false, start = false, pending = false, dragging = null, undo = null, toastTimer = 0, want = '';
+let db = null, pictures = null, adding = 0, readOnly = false, start = false, pending = false, dragging = null, undo = null, toastTimer = 0, want = '';
 let apps = [], items = []; // the open page's own, taken by derive() from what is stored
 let page = MAIN, allApps = [], allItems = [], boards = {}, pageDocs = [];
 const got = { apps: false, items: false, cols: false, pages: false };
@@ -61,6 +62,26 @@ const isEdit = (kind, id) => ui.edit && ui.edit.kind === kind && ui.edit.id === 
 const val = (id, saved) => esc(ui.draft[id] ?? saved ?? '');
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
+// Finds the web addresses in a text: with http(s) or www in front, or as short as cd.cz/tickets. Calls back with each piece of text and its address, if it is one.
+const ENDS = 'com|org|net|io|app|dev|ai|edu|gov|info|tv|co|eu|cz|sk|ua|pl|de|at|ch|fr|es|nl|uk|us|ca';
+const ADDRESS = new RegExp(`(^|[^\\w@./-])((?:https?://|www\\.)[^\\s<>"]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:[a-z]{2,12}/[^\\s<>"]*|(?:${ENDS})(?![\\w.-]*\\w)))`, 'gi');
+function links(text, each) {
+  let at = 0, out = '';
+  for (const m of text.matchAll(ADDRESS)) {
+    const from = m.index + m[1].length; let to = m[2].replace(/[.,;:!?'’”»…]+$/, '');
+    while (/[)\]]$/.test(to) && !to.includes(to.endsWith(')') ? '(' : '[')) to = to.slice(0, -1).replace(/[.,;:!?]+$/, ''); // the bracket is the sentence's
+    const url = /^https?:/i.test(to) ? to : 'https://' + to;
+    if (!tryUrl(url)) continue;
+    out += each(text.slice(at, from)) + each(to, url); at = from + to.length;
+  }
+  return out + each(text.slice(at));
+}
+const tryUrl = (url) => { try { return new URL(url); } catch { return null; } };
+const hasLink = (text) => { let any = false; links(text || '', (_, url) => { any ||= !!url; return ''; }); return any; };
+const linked = (text) => links(text || '', (t, url) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>` : esc(t));
+// Behind the note that is being written, the same text with only its links underlined.
+const under = (text) => links(text, (t, url) => url ? `<u>${esc(t)}</u>` : esc(t)) + '\n';
+
 /* ---------- drawing ---------- */
 function headHtml(a, i) {
   const key = a.id + '-' + i, id = esc(key), name = esc(colName(a.id, i));
@@ -95,13 +116,30 @@ function pagesHtml() {
   return list.concat(fresh ? { id: ui.edit.id, name: '' } : []).map((p) => tabHtml(p, list.length > 1)).join('')
     + (readOnly || fresh || list.length >= PAGES_MOST ? '' : `<button type="button" class="btn" id="new-page" data-do="newPage" aria-label="Add page" title="Add page">${PLUS}</button>`);
 }
+const picsOf = (k) => Array.isArray(k.images) ? k.images.filter((p) => p && typeof p.id === 'string') : [];
+const picImg = (p) => { const src = pictures?.known(p.id); return `<img data-pic="${esc(p.id)}"${src ? ` src="${esc(src)}"` : ''} width="${+p.w || 4}" height="${+p.h || 3}" alt="Image" draggable="false">`; };
+function picsHtml(k, list, form) {
+  return list.length ? `<div class="pics">${list.map((p, i) => `<div class="pic"><button type="button" data-do="zoom" data-pic="${esc(p.id)}" aria-label="Open image ${i + 1}" title="Open large">${picImg(p)}<span class="late">This image is not here yet.</span></button>${form ? `<button type="button" class="x" data-do="dropPic" data-id="${esc(k.id)}" data-at="${i}" aria-label="Remove image ${i + 1}" title="Remove image">${CROSS}</button>` : ''}</div>`).join('')}</div>` : '';
+}
+// Loads the images that can be seen now.
+function fill() {
+  document.querySelectorAll('.card.full img[data-pic]:not([src]),.card.open img[data-pic]:not([src])').forEach((img) => {
+    pictures?.url(img.dataset.pic).then((url) => { img.src = url; img.closest('.pic').classList.remove('gone'); }, () => img.closest('.pic').classList.add('gone'));
+  });
+}
+// A small sign on a closed card for a link and an image in its note.
+function signs(k) {
+  const link = hasLink(k.note), pics = picsOf(k).length;
+  return link || pics ? `<i class="signs" role="img" aria-label="Has ${[link && 'a link', pics && (pics > 1 ? pics + ' images' : 'an image')].filter(Boolean).join(' and ')}">${link ? CHAIN : ''}${pics ? PIC : ''}</i>` : '';
+}
 function cardHtml(k, at) {
   const id = esc(k.id), cross = `<button type="button" class="x" data-do="delItem" data-id="${id}" aria-label="Delete" title="Delete">${CROSS}</button>`;
+  const pics = isEdit('item', k.id) && ui.draft.images || picsOf(k), note = ui.draft['in-' + k.id] ?? k.note ?? '';
   if (isEdit('item', k.id)) return `<article class="card open" data-card="${id}"><form data-form="item">
 <textarea class="title" id="it-${id}" rows="1" maxlength="${TITLE_MOST}" aria-label="Item text. Enter saves, Command and Enter starts a new line. Clear it to delete the item.">${val('it-' + k.id, k.title)}</textarea>
-${ui.note || (ui.draft['in-' + k.id] ?? k.note) ? `<textarea class="note" id="in-${id}" rows="1" maxlength="${NOTE_MOST}" aria-label="Note" placeholder="Write a note">${val('in-' + k.id, k.note)}</textarea>` : '<button type="button" class="btn" data-do="note">Add a note</button>'}</form>${cross}</article>`;
+${ui.note || note || pics.length ? `<div class="notebox"><div class="under" aria-hidden="true">${under(note)}</div><textarea class="note" id="in-${id}" rows="1" maxlength="${NOTE_MOST}" aria-label="Note. You can paste an image here." placeholder="Write a note">${esc(note)}</textarea>${picsHtml(k, pics, true)}</div>${pictures?.save && pics.length < PICS_MOST ? `<button type="button" class="btn" id="pic-${id}" data-do="addPic" data-id="${id}">${PIC}${adding ? 'Adding' : 'Add image'}</button>` : ''}` : '<button type="button" class="btn" data-do="note">Add a note</button>'}</form>${cross}</article>`;
   const open = readOnly && ui.open === k.id; // cards show three lines, and the open or only selected one shows everything
-  return `<article class="card${open ? ' open' : ''}${sel.has(k.id) ? ' sel' : ''}${cur === k.id ? ' cur' : ''}${isFull(k.id) ? ' full' : ''}" data-card="${id}" draggable="${!readOnly}"><button type="button" id="card-${id}" data-do="${readOnly ? 'open' : 'item'}" data-id="${id}"${readOnly ? ` aria-expanded="${open}"` : ''}><b>${at + 1}</b><span>${esc(k.title)}</span></button>${readOnly ? '' : `<div class="tools"><button type="button" class="copy" data-do="copy" aria-label="Copy the text" title="Copy the text">${COPY}</button>${cross}</div>`}${k.note ? `<div class="more"><p>${esc(k.note)}</p></div>` : ''}</article>`;
+  return `<article class="card${open ? ' open' : ''}${sel.has(k.id) ? ' sel' : ''}${cur === k.id ? ' cur' : ''}${isFull(k.id) ? ' full' : ''}" data-card="${id}" draggable="${!readOnly}"><button type="button" id="card-${id}" data-do="${readOnly ? 'open' : 'item'}" data-id="${id}"${readOnly ? ` aria-expanded="${open}"` : ''}><b>${at + 1}</b><span>${esc(k.title)}</span>${signs(k)}</button>${readOnly ? '' : `<div class="tools"><button type="button" class="copy" data-do="copy" aria-label="Copy the text" title="Copy the text">${COPY}</button>${cross}</div>`}${k.note || pics.length ? `<div class="more">${k.note ? `<p>${linked(k.note)}</p>` : ''}${picsHtml(k, pics)}</div>` : ''}</article>`;
 }
 function wellHtml(a, s) {
   const key = a.id + '-' + s, id = esc(key), all = cell(a.id, s), name = esc(colName(a.id, s)), over = all.length - SHOWN;
@@ -126,12 +164,29 @@ function appHtml(a) {
   if (isEdit('app', a.id)) return appForm(a);
   const id = esc(a.id), name = esc(a.name), mine = allItems.filter((k) => k.app === a.id).length, ids = colIds(a.id), full = readOnly || ids.length >= MOST;
   return `<section class="app grid${full ? ' full' : ''}" style="${ink(paintOf(a))};--n:${ids.length}" aria-label="${name}"><div class="about"><div class="top"><h3>${readOnly ? name : `<button type="button" id="app-${id}" data-do="app" data-id="${id}" aria-label="${name}. Press Enter to edit it." title="Double-click to edit">${name}</button>`}</h3><span class="badge" role="img" aria-label="${mine} item${mine === 1 ? '' : 's'}">${mine}</span></div>
-${a.status ? `<span class="about-note">${esc(a.status)}</span>` : ''}${readOnly ? '' : `<button type="button" class="x" data-do="delApp" data-id="${id}" aria-label="Delete row ${name}" title="Delete row">${CROSS}</button>`}</div>
+${a.status ? `<span class="about-note">${linked(a.status)}</span>` : ''}${readOnly ? '' : `<button type="button" class="x" data-do="delApp" data-id="${id}" aria-label="Delete row ${name}" title="Delete row">${CROSS}</button>`}</div>
 ${ids.map((s, i) => `<div class="col" style="--i:${i}">${headHtml(a, s)}${wellHtml(a, s)}</div>`).join('')}${full ? '' : `<button type="button" class="new-col" id="new-col-${id}" data-do="newCol" data-app="${id}" aria-label="Add a column to ${name}" title="Add a column to this row">${PLUS}</button>`}</section>`;
 }
 const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 const inField = () => document.activeElement && document.activeElement.matches('#pages input,#board input,#board textarea');
 
+// Every row is as wide as the window, or wider when its columns, at their narrowest, don't fit.
+function fit() {
+  const w = $('#wide'), pad = getComputedStyle(w); w.style.setProperty('--w', w.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight) + 'px');
+  board.querySelectorAll('.app.grid').forEach((a) => a.classList.toggle('many', a.offsetWidth > parseFloat(w.style.getPropertyValue('--w')) + 1));
+}
+new ResizeObserver(fit).observe($('#wide'));
+addEventListener('resize', () => { document.querySelector('main').style.minHeight = ''; });
+// Scrolls only as far as it takes to see something whole.
+function reveal(el) {
+  const box = (el.closest('.card') || el).getBoundingClientRect(), row = el.closest('.app.grid'), behavior = still.matches ? 'auto' : 'smooth';
+  const by = (from, to, min, max) => from < min ? from - min : to > max ? Math.min(to - max, from - min) : 0;
+  const top = by(box.top, box.bottom, 20, innerHeight - 20); if (Math.abs(top) > 1) scrollBy({ top, behavior });
+  if (!row) return;
+  const w = wide.getBoundingClientRect(), name = row.querySelector('.about'), beside = getComputedStyle(name).position === 'sticky' ? name.getBoundingClientRect().right : w.left;
+  const left = by(box.left, box.right, beside + 14, w.right - 26); if (Math.abs(left) > 1) wide.scrollBy({ left, behavior });
+}
+let follow = 0; // until when the moved card is kept in view: one move can arrive as several changes
 // Draws from the current state. Changes from elsewhere wait while someone is typing or dragging.
 function draw(own, focus) {
   if (!start) return;
@@ -139,21 +194,22 @@ function draw(own, focus) {
   pending = false;
   const was = document.activeElement, caret = was && was.matches('input,textarea') ? [was.selectionStart, was.selectionEnd] : null;
   const aim = focus || want, keep = aim || was?.id;
+  document.querySelector('main').style.minHeight = scrollY > 0 ? scrollY + document.documentElement.clientHeight + 'px' : ''; // a shorter board must not pull the page up
   $('#pages').innerHTML = pagesHtml();
   paintPage();
   if ([...sel].some((id) => !items.some((k) => k.id === id))) { sel = new Set([...sel].filter((id) => items.some((k) => k.id === id))); if (!sel.has(cur)) cur = [...sel].at(-1) ?? null; }
   const list = apps.slice().sort(byOrder), making = ui.edit && ui.edit.kind === 'newApp';
   board.innerHTML = list.map(appHtml).join('') + (!readOnly && (making || !list.length) ? appForm(null) : '') + (readOnly && !list.length ? '<p class="say">There is nothing on this page yet.</p>' : '');
   $('#new-app').hidden = readOnly || !list.length || !!making;
-  const widest = Math.max(1, ...apps.map((a) => colIds(a.id).length));
-  $('#wide').style.setProperty('--n', widest); $('#wide').classList.toggle('many', widest > 6);
+  fit(); fill();
   board.querySelectorAll('.well textarea').forEach(grow);
   const el = keep && document.getElementById(keep);
   want = el ? '' : aim;
   if (!el) return;
-  el.focus({ preventScroll: !aim });
+  el.focus({ preventScroll: true });
+  if (aim || (cur && keep === 'card-' + cur && performance.now() < follow)) reveal(el);
   if (!el.matches('input,textarea')) return;
-  if (aim) { if (el.matches('textarea')) el.setSelectionRange(el.value.length, el.value.length); else el.select(); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else if (caret && el.id === was.id) el.setSelectionRange(...caret);
+  if (aim) { if (el.matches('textarea')) el.setSelectionRange(el.value.length, el.value.length); else el.select(); } else if (caret && el.id === was.id) el.setSelectionRange(...caret);
 }
 
 /* ---------- saving ---------- */
@@ -200,9 +256,9 @@ function commit(stay) {
   const e = ui.edit, d = ui.draft; if (!e || readOnly) return;
   if (e.kind === 'item') {
     const k = items.find((x) => x.id === e.id); if (!k) return;
-    const title = tidy(d['it-' + k.id] ?? k.title), note = (d['in-' + k.id] ?? k.note ?? '').trim();
+    const title = tidy(d['it-' + k.id] ?? k.title), note = (d['in-' + k.id] ?? k.note ?? '').trim(), images = d.images ?? picsOf(k);
     if (!title) { if (!stay) remove(k); return; }
-    if (title !== k.title || note !== (k.note || '')) patch('items/' + k.id, { title, note });
+    if (title !== k.title || note !== (k.note || '') || d.images) patch('items/' + k.id, { title, note, ...(d.images && { images }) });
   } else if (e.kind === 'col') {
     const typed = d['col-' + e.id], name = (typed ?? '').trim();
     if (!allApps.some((a) => a.id === e.app)) return;
@@ -312,13 +368,15 @@ const rowsInOrder = () => apps.slice().sort(byOrder);
 const chosen = () => rowsInOrder().flatMap((a) => colIds(a.id).flatMap((s) => cell(a.id, s))).filter((k) => sel.has(k.id));
 function select(ids, active = ids.at(-1) ?? null) {
   sel = new Set(ids); cur = active;
+  follow = 0;
   board.querySelectorAll('.card').forEach((c) => { c.classList.toggle('sel', sel.has(c.dataset.card)); c.classList.toggle('cur', c.dataset.card === cur); c.classList.toggle('full', isFull(c.dataset.card)); });
+  fill();
 }
 // Selects one card with the keyboard. A card that is hidden under "Show more" is shown first.
 function goTo(k) {
   const key = k.app + '-' + stage(k);
   if (!cardEl(k.id)) { ui.more[key] = true; draw(true); }
-  select([k.id]); cardEl(k.id)?.focus();
+  select([k.id]); const el = cardEl(k.id); if (el) { el.focus({ preventScroll: true }); reveal(el); }
 }
 // The arrow keys go from card to card: up and down in a column and on to the next row, left and right to the next column that has cards.
 function walk(key) {
@@ -359,7 +417,7 @@ function step(way) {
     const orders = list.map((k) => k.order), fine = orders.every((x, i) => !i || x > orders[i - 1]);
     next.forEach((k, i) => { const order = fine ? orders[i] : i + 1; if (order !== k.order) patch('items/' + k.id, { order }); });
   }); }
-  want = 'card-' + cur;
+  want = 'card-' + cur; follow = performance.now() + 500;
 }
 // The text of the selected cards, each with its number in front and its note under it.
 function copySelected() {
@@ -372,6 +430,59 @@ function copySelected() {
   if (done) return show();
   Promise.resolve(navigator.clipboard?.writeText(text) ?? Promise.reject()).then(show, () => say('That could not be copied.'));
 }
+
+/* ---------- images ---------- */
+// A photo is made smaller, to at most 2000 px, unless its file is small already.
+async function shrink(file) {
+  const url = URL.createObjectURL(file), img = new Image();
+  try {
+    await new Promise((done, fail) => { img.onload = done; img.onerror = fail; img.src = url; });
+    const { naturalWidth: w, naturalHeight: h } = img; if (!w || !h) throw new Error('empty');
+    if (/^image\/(png|jpeg|webp)$/.test(file.type) && file.size < 1.5e6 || file.type === 'image/gif' && file.size < 1e7) return { file, w, h };
+    const by = Math.min(1, 2000 / Math.max(w, h)), c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w * by)), height: Math.max(1, Math.round(h * by)) }), g = c.getContext('2d');
+    g.fillStyle = '#FFF'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const small = await new Promise((done) => c.toBlob(done, 'image/jpeg', .88)); if (!small) throw new Error('empty');
+    return { file: small, w: c.width, h: c.height };
+  } finally { URL.revokeObjectURL(url); }
+}
+const redraw = (id) => draw(true, document.activeElement?.matches('.card.open textarea') ? undefined : 'in-' + id);
+async function addImages(id, files) {
+  const list = [...files]; if (!list.length || !pictures?.save) return;
+  const now = () => { const k = items.find((x) => x.id === id) || allItems.find((x) => x.id === id); return k && { k, pics: isEdit('item', id) && ui.draft.images || picsOf(k) }; };
+  let bad = 0, full = false;
+  adding += 1; if (isEdit('item', id)) redraw(id);
+  for (const one of list) {
+    if ((now()?.pics.length ?? PICS_MOST) >= PICS_MOST) { full = true; break; }
+    try {
+      const { file, w, h } = await shrink(one), pic = { id: await pictures.save(file), w, h }, at = now(); if (!at) break;
+      const images = at.pics.concat(pic); if (isEdit('item', id)) { ui.draft.images = images; ui.note = true; } else await patch('items/' + id, { images });
+    } catch { bad += 1; }
+  }
+  adding -= 1; if (isEdit('item', id)) redraw(id);
+  if (bad) say(bad > 1 ? `${bad} images could not be added.` : 'That image could not be added. Try a JPEG or PNG.'); else if (full) say(`A note can have ${PICS_MOST} images.`);
+}
+const pick = $('#pick'), show = $('#show');
+pick.addEventListener('change', () => { addImages(pick.dataset.id, pick.files); pick.value = ''; });
+show.addEventListener('click', () => show.close());
+show.addEventListener('close', () => { show.querySelector('img')?.remove(); });
+document.addEventListener('paste', (e) => {
+  const c = e.target.closest?.('.card.open'), files = [...e.clipboardData?.files || []].filter((f) => f.type.startsWith('image/')); if (!c || readOnly || !files.length) return;
+  const text = e.clipboardData.getData('text/plain').trim(); if (text && !files.some((f) => text.includes(f.name))) return; // copied text that also has a picture of itself
+  e.preventDefault(); addImages(c.dataset.card, files);
+});
+// Files can be dropped on a card. Anywhere else, nothing happens: the window must not open them.
+const hasFiles = (e) => !dragging && [...e.dataTransfer?.types || []].includes('Files');
+const clearDrop = () => document.querySelectorAll('.card.into').forEach((c) => c.classList.remove('into'));
+document.addEventListener('dragover', (e) => {
+  if (!hasFiles(e)) return; e.preventDefault(); clearDrop();
+  const c = !readOnly && pictures?.save && e.target.closest?.('.card'); e.dataTransfer.dropEffect = c ? 'copy' : 'none'; if (c) c.classList.add('into');
+});
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) clearDrop(); });
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return; e.preventDefault(); clearDrop();
+  const c = !readOnly && e.target.closest?.('.card'); if (c) addImages(c.dataset.card, [...e.dataTransfer.files].filter((f) => f.type.startsWith('image/')));
+});
+for (const t of ['click', 'auxclick']) document.addEventListener(t, (e) => { const a = pictures?.open && e.target.closest?.('a[href]'); if (a) { e.preventDefault(); if (e.button < 2) pictures.open(a.href).catch(() => say('That link could not be opened.')); } });
 
 /* ---------- actions ---------- */
 const acts = {
@@ -400,6 +511,9 @@ const acts = {
     if (twice) edit({ kind: 'item', id: d.id }, 'it-' + d.id); else select([d.id]);
   },
   copy: () => copySelected(),
+  zoom: (d) => pictures?.url(d.pic).then((src) => { if (show.open) return; show.querySelector('img')?.remove(); show.prepend(Object.assign(new Image(), { src, alt: 'Image' })); show.showModal(); }, () => say('That image is not here yet.')),
+  addPic: (d) => { pick.dataset.id = d.id; pick.click(); },
+  dropPic: (d) => { const k = items.find((x) => x.id === d.id); if (!k) return; ui.draft.images = (ui.draft.images || picsOf(k)).filter((_, i) => i !== +d.at); ui.note = true; redraw(d.id); },
   open: (d) => { ui.open = ui.open === d.id ? null : d.id; draw(true); },
   cancel: () => cancel(),
   undo: () => { const u = undo; toast.hidden = true; undo = null; if (u) u(); },
@@ -455,7 +569,7 @@ let byMouse = false;
 document.addEventListener('pointerdown', (e) => { want = ''; byMouse = true; if (!e.target.closest?.('.card,#toast,#ask') && !e.metaKey && !e.ctrlKey && !e.shiftKey) select([]); }, true);
 document.addEventListener('keydown', () => { byMouse = false; }, true);
 board.addEventListener('focusin', (e) => { if (readOnly || byMouse) return; const c = e.target.closest('[data-card]'), id = c && !c.querySelector('form') ? c.dataset.card : null; if (!id) select([]); else if (!sel.has(id)) select([id]); });
-document.addEventListener('input', (e) => { if (e.target.id) ui.draft[e.target.id] = e.target.value; if (e.target.matches('.well textarea')) grow(e.target); });
+document.addEventListener('input', (e) => { if (e.target.id) ui.draft[e.target.id] = e.target.value; if (e.target.matches('.well textarea')) grow(e.target); if (e.target.matches('.note')) e.target.previousElementSibling.innerHTML = under(e.target.value); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.isComposing) return;
   const t = e.target;
@@ -467,12 +581,12 @@ document.addEventListener('keydown', (e) => {
   } else if (!readOnly && db && t.matches('[data-do=item],[data-do=col],[data-do=app],[data-do=page][aria-current]')) { e.preventDefault(); acts[t.dataset.do](t.dataset, true, e); }
 });
 document.addEventListener('keydown', (e) => {
-  if (!db || readOnly || ui.edit || $('#ask').open || e.target.matches('input,textarea,select') || e.target.closest('.head,#options')) return;
+  if (!db || readOnly || ui.edit || $('#ask').open || show.open || e.target.matches('input,textarea,select') || e.target.closest('.head,#options')) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c' && sel.size && getSelection().isCollapsed) { e.preventDefault(); return copySelected(); }
   if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
   if (MOVES[e.key] && sel.size) { e.preventDefault(); step(MOVES[e.key]); } else if (/^Arrow/.test(e.key) && (e.target === document.body || e.target.closest('.card')) && items.length) { e.preventDefault(); walk(e.key); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing && !$('#ask').open) { if (ui.edit) { e.preventDefault(); cancel(); } else if (sel.size) { select([]); document.activeElement.blur(); } } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing && !$('#ask').open && !show.open) { if (ui.edit) { e.preventDefault(); cancel(); } else if (sel.size) { select([]); document.activeElement.blur(); } } });
 // Clicking away saves the open item, column title or new item. It waits for the mouse to be released, so the click still lands.
 let pressed = false;
 document.addEventListener('pointerdown', () => { pressed = true; }, true);
@@ -590,7 +704,7 @@ setInterval(() => {
 async function boot() {
   try { page = localStorage.getItem('pure-page') || MAIN; } catch { /* the first page */ }
   let notice;
-  try { ({ db, notice } = await window.openStore()); } catch (e) { $('#say').textContent = 'Your board could not be opened: ' + (e?.message ?? e); return; }
+  try { ({ db, notice, pictures } = await window.openStore()); } catch (e) { $('#say').textContent = 'Your board could not be opened: ' + (e?.message ?? e); return; }
   const seen = (key, snap) => {
     got[key] = true;
     if (!start && Object.values(got).every(Boolean)) start = true;
@@ -602,6 +716,7 @@ async function boot() {
   db.collection('items').onSnapshot((s) => { allItems = rows(s); seen('items', s); });
   db.collection('board').onSnapshot((s) => { boards = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); seen('cols', s); });
   db.collection('pages').onSnapshot((s) => { pageDocs = rows(s); seen('pages', s); });
+  pictures.arrived(fill);
   if (notice) say(notice);
 }
 Object.assign(window.pure ??= {}, { ask, say }); // for the options menu

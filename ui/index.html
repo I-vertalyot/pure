@@ -25,6 +25,8 @@
 <button class="btn" id="new-app" type="button" data-do="newApp" aria-label="Add item" title="Add item" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 18 18"><path d="M9 3v12M3 9h12"/></svg></button>
 </main>
 <dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-text"><form method="dialog"><h2 id="ask-title"></h2><p id="ask-text"></p><div class="row"><button class="btn" id="ask-no" value="no">Cancel</button><button class="btn" id="ask-yes" value="yes">Delete</button></div></form></dialog>
+<dialog id="show" aria-label="Image"><button type="button" class="x" aria-label="Close" title="Close"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 18 18"><path d="M4.5 4.5l9 9M13.5 4.5l-9 9"/></svg></button></dialog>
+<input type="file" id="pick" accept="image/*" multiple hidden>
 <div id="toast" role="status" hidden></div>
 <script src="look.js"></script>
 <script src="store.js"></script>

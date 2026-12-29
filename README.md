@@ -5,7 +5,8 @@ A calm, minimal board for apps, ideas and the rest of your life. Built with Rust
 ![Pure, showing a page called Apps with two rows of numbered cards, each row with its own columns](docs/screenshot.png)
 
 - **Pages.** Each one is a separate board with its own background colour. Double-click the name of the open page to rename it or pick its colour.
-- **Rows and cards.** Every row has its own colour and its own columns. A column numbers its cards and shows the first five until you press **Show more**. A long card shows three lines until you select it.
+- **Rows and cards.** Every row has its own colour and its own columns. A column numbers its cards and shows the first five until you press **Show more**. A long card shows three lines until you select it. Columns stay wide enough to read, and a row with many of them slides sideways.
+- **Links and images in notes.** A web address in a note becomes a link by itself. Paste an image into a note, drop it on a card or press **Add image**, and click it to see it large.
 - **Click, double-click, type.** A click selects a card, and a double-click edits any name or card. Enter saves, and Command+Enter (Ctrl+Enter on Windows and Linux) starts a new line.
 - **Many at once.** Drag from an empty spot to draw a lasso around cards, or Command-click them. Drag them together, and a line shows where they will land. One button copies their text, with the numbers.
 - **From the keyboard.** The arrow keys go from card to card. With fn held down, they move the selected cards. A keyboard without fn has Page Up, Page Down, Home and End for this.
@@ -37,14 +38,14 @@ The downloads are not signed with a paid developer certificate, so your computer
 
 If both Macs already have a board, the two are put together. After that, changes usually arrive within a minute, whenever iCloud delivers them. You can work without a connection: the newest change to each card, item, page or board's columns wins.
 
-Pure keeps one file for each Mac in a folder called `Pure` in iCloud Drive. Please leave them there. Turning sync off on a Mac keeps its board but stops sharing changes.
+Pure keeps one file for each Mac in a folder called `Pure` in iCloud Drive. The images from your notes are in its `Images` folder. Please leave the folder as it is. Turning sync off on a Mac keeps its board but stops sharing changes.
 
 ## Daily backup
 
 In the options menu on a Mac, turn on **Daily PDF backup** and choose the time. Do this on one Mac only. Pure then saves two files in iCloud Drive, in `Pure/Backup`, and replaces them every day:
 
-- `Pure.pdf`, with every page of your board, to read or print. It shows Latin and Cyrillic letters. Other signs, such as emoji, become a dot.
-- `Pure backup.json`, which **Restore from backup** in the same menu puts back.
+- `Pure.pdf`, with every page of your board, to read or print. It shows Latin and Cyrillic letters. Other signs, such as emoji, become a dot, and images are left out.
+- `Pure backup.json`, which **Restore from backup** in the same menu puts back. It uses the images in `Pure/Images`.
 
 If the Mac is asleep or Pure is closed at that time, the backup is saved the next time Pure is running.
 
@@ -64,7 +65,9 @@ In `board.json`, with the version before the last change beside it in `board.bac
 | Windows | `%APPDATA%\life.pure.desktop` |
 | Linux | `~/.local/share/life.pure.desktop` |
 
-To back up your board, close Pure and copy `board.json`.
+The images from your notes are in the `images` folder beside it. Large photos are made smaller, to at most 2000 pixels. An image that you remove from a note stays in this folder and in iCloud Drive, so that undo and backups can bring it back.
+
+To back up your board, close Pure and copy `board.json` and `images`.
 
 ## Build it yourself
 
@@ -81,6 +84,7 @@ The tests are in Rust: `cd src-tauri && cargo test`.
 |---|---|
 | `ui/` | The board: plain HTML, CSS and JavaScript, with no build step |
 | `src-tauri/src/store.rs` | Loading and saving the board safely |
+| `src-tauri/src/images.rs` | Keeping the images of the notes |
 | `src-tauri/src/sync.rs` | Sharing it through iCloud Drive |
 | `src-tauri/src/update.rs` | Updating the app |
 | `src-tauri/src/main.rs` | The window and its commands |

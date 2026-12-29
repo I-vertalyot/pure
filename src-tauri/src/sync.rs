@@ -27,7 +27,7 @@ pub fn folder() -> Option<PathBuf> {
 }
 
 pub struct Syncer {
-    folder: PathBuf,
+    pub folder: PathBuf,
     device: String,
     /// The files already merged, as they were then.
     seen: HashMap<PathBuf, (SystemTime, u64)>,
@@ -60,10 +60,7 @@ impl Syncer {
                 // Older versions of macOS leave ".name.json.icloud" in place
                 // of a file that is not downloaded yet.
                 if name.ends_with(".json.icloud") {
-                    let _ = std::process::Command::new("/usr/bin/brctl")
-                        .arg("download")
-                        .arg(&path)
-                        .status();
+                    download(&path);
                 }
                 continue;
             }
@@ -130,6 +127,16 @@ pub fn prepare(folder: &Path) -> Result<(), String> {
         );
     }
     fs::create_dir_all(folder).map_err(explain)
+}
+
+/// Asks iCloud for a file that is not on this Mac yet, by its placeholder.
+pub fn download(placeholder: &Path) {
+    if placeholder.exists() {
+        let _ = std::process::Command::new("/usr/bin/brctl")
+            .arg("download")
+            .arg(placeholder)
+            .status();
+    }
 }
 
 /// Merges what was received and returns what changed on this board.

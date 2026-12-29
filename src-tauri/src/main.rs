@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod backup;
+mod images;
 mod pdf;
 mod settings;
 mod store;
@@ -19,8 +20,11 @@ use std::{
     time::Duration,
 };
 
-use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
+use serde::{Deserialize, Serialize};
+use tauri::{
+    ipc::{InvokeBody, Request, Response},
+    AppHandle, Emitter, Manager, RunEvent, State, WindowEvent,
+};
 
 use settings::Settings;
 use store::{Change, Doc, Store};
@@ -99,7 +103,12 @@ impl Pure {
         let (Some((entries, docs)), Some(folder)) = (board, sync::folder()) else {
             return;
         };
-        *problem = backup::save(&folder, &entries, &docs).err();
+        // The backup names the images, so they are kept beside it.
+        *problem = backup::save(&folder, &entries, &docs)
+            .and_then(|()| {
+                images::share(&images::local(&self.folder), &folder, &images::used(&docs))
+            })
+            .err();
         if problem.is_none() {
             let mut settings = lock(&self.settings);
             settings.backup.last = backup::now();
@@ -116,23 +125,29 @@ impl Pure {
         }
     }
 
-    /// Receives and sends once. Returns what changed on this board.
-    fn sync(&self) -> Result<Vec<Change>, String> {
+    /// Receives and sends once. Returns what changed on this board, and
+    /// whether images arrived.
+    fn sync(&self) -> Result<(Vec<Change>, Result<bool, String>), String> {
         let mut syncer = lock(&self.syncer);
         let Some(syncer) = syncer.as_mut() else {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), Ok(false)));
         };
         if lock(&self.store).is_none() {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), Ok(false)));
         }
         let received = syncer.receive()?;
-        let (changes, entries) = {
+        let (changes, entries, used) = {
             let mut store = lock(&self.store);
             let store = store.as_mut().expect("an open board stays open");
-            (sync::merge(store, received)?, store.entries().clone())
+            (
+                sync::merge(store, received)?,
+                store.entries().clone(),
+                images::used(&store.docs()),
+            )
         };
         syncer.send(&entries)?;
-        Ok(changes)
+        let shared = images::share(&images::local(&self.folder), &syncer.folder, &used);
+        Ok((changes, shared))
     }
 }
 
@@ -160,6 +175,36 @@ fn save_changes(pure: State<'_, Pure>, changes: Vec<Change>) -> Result<(), Strin
         .map_err(|e| e.to_string())?;
     let _ = pure.nudge.send(());
     Ok(())
+}
+
+/// Keeps an image that was added to a note. Returns its name.
+#[tauri::command(async)]
+fn save_image(pure: State<'_, Pure>, request: Request<'_>) -> Result<String, String> {
+    let folder = images::local(&pure.folder);
+    match request.body() {
+        InvokeBody::Raw(bytes) => images::save(&folder, bytes),
+        // Some systems can only pass on text.
+        InvokeBody::Json(value) => {
+            let bytes: Vec<u8> = Vec::deserialize(value).map_err(|e| e.to_string())?;
+            images::save(&folder, &bytes)
+        }
+    }
+}
+
+#[tauri::command(async)]
+fn load_image(pure: State<'_, Pure>, id: String) -> Result<Response, String> {
+    images::load(&images::local(&pure.folder), &id).map(Response::new)
+}
+
+/// Opens a link from a note in the browser.
+#[tauri::command(async)]
+fn open_link(url: String) -> Result<(), String> {
+    match tauri::Url::parse(&url) {
+        Ok(url) if matches!(url.scheme(), "http" | "https") => {
+            open::that_detached(url.as_str()).map_err(|e| e.to_string())
+        }
+        _ => Err("that is not a web address".into()),
+    }
 }
 
 #[tauri::command(async)]
@@ -222,8 +267,15 @@ fn set_backup(pure: State<'_, Pure>, on: bool, time: String) -> Result<BackupSta
 #[tauri::command(async)]
 fn restore_backup(pure: State<'_, Pure>) -> Result<Vec<Change>, String> {
     let folder = sync::folder().ok_or("this computer has no iCloud Drive")?;
-    let mut store = lock(&pure.store);
-    let undo = backup::restore(&folder, store.as_mut().ok_or("the board is not open")?)?;
+    let (undo, used) = {
+        let mut store = lock(&pure.store);
+        let store = store.as_mut().ok_or("the board is not open")?;
+        let undo = backup::restore(&folder, store)?;
+        (undo, images::used(&store.docs()))
+    };
+    // The board is back already. An image that can't be reached now is
+    // looked for again by the next sync.
+    let _ = images::share(&images::local(&pure.folder), &folder, &used);
     let _ = pure.nudge.send(());
     Ok(undo)
 }
@@ -256,11 +308,14 @@ fn keep_syncing(app: &AppHandle, nudged: &Receiver<()>) {
         while nudged.try_recv().is_ok() {}
         let before = pure.sync_state();
         let problem = match pure.sync() {
-            Ok(changes) => {
+            Ok((changes, images)) => {
                 if !changes.is_empty() {
                     let _ = app.emit("board-changed", changes);
                 }
-                None
+                if images == Ok(true) {
+                    let _ = app.emit("images-arrived", ());
+                }
+                images.err()
             }
             Err(problem) => Some(problem),
         };
@@ -307,6 +362,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             load_board,
             save_changes,
+            save_image,
+            load_image,
+            open_link,
             sync_state,
             set_sync,
             set_zoom,
