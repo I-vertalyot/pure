@@ -11,13 +11,13 @@ const SHOWN = 5, TITLE_MOST = 2000, NOTE_MOST = 10000, PICS_MOST = 12;
 // Every row has its own columns, in board/<row id>: c<id> = a title and order = the ids shown. An item's stage is a column id, which never changes.
 // A row without that document, from before rows had their own, uses its page's: board/columns for the first page, board/<page id> for another.
 // An app row's note is stored in its status field.
-// badge, line, text on the colour, button
+// badge, line, text on the colour, button. A style can have its own, as in hills.css.
 const PAINTS = { green: ['#27AE50', '#1A873B', '#FFF', '#1A873B'], red: ['#E5484D', '#CF3531', '#FFF', '#CF3531'], amber: ['#F7B23B', '#A06000', '#2A1B00', '#F7B23B'], blue: ['#4A6CF0', '#3557DB', '#FFF', '#3557DB'], violet: ['#9A5CE6', '#8145D1', '#FFF', '#8145D1'], teal: ['#1597A8', '#0B7C8A', '#FFF', '#0B7C8A'] };
 const HUES = Object.keys(PAINTS);
 const hue = (order) => HUES[(Math.max(1, Math.round(order) || 1) - 1) % HUES.length];
 const paintOf = (a) => PAINTS[a.color] ? a.color : hue(a.order);
 const nextOrder = () => apps.reduce((m, a) => Math.max(m, a.order || 0), 0) + 1;
-const ink = (h) => ['c', 'l', 'on', 'b'].map((k, i) => `--${k}:${PAINTS[h][i]}`).join(';');
+const ink = (h) => ['c', 'l', 'on', 'b'].map((k, i) => `--${k}:var(--${h}-${k},${PAINTS[h][i]})`).join(';');
 // Every page is a board of its own. The first page has the id main and may have no document yet, and rows with no page field are on it.
 const MAIN = 'main', PAGES_MOST = 20;
 // A page's background, kept in its color field, and the deep shade for the open page's button. No color means grey.
@@ -160,12 +160,18 @@ ${first ? '<p>Each item gets its own row, with cards that move through the colum
 <fieldset class="paints"><legend>Colour</legend>${HUES.map((h) => `<button type="button" id="paint-${h}" data-do="paint" data-hue="${h}" style="${ink(h)}" aria-label="${h}" title="${h[0].toUpperCase() + h.slice(1)}" aria-pressed="${h === now}">${h === now ? TICK : ''}</button>`).join('')}</fieldset>
 <div class="row">${first ? '' : '<button type="button" class="btn" data-do="cancel">Cancel</button>'}<button class="btn main">${a ? 'Save' : 'Add item'}</button>${a ? `<button type="button" class="btn del" data-do="delApp" data-id="${esc(id)}">Delete row</button>` : ''}</div></form></section>`;
 }
+// A row can be folded into one line. That is kept with the row, in its folded field, so it is the same on every Mac. A row that something is being written in stays open.
+const FOLD = svg('M5 7l4 4 4-4');
+let folds = {}; // what someone who can only look has folded or opened
+const inRow = (e, id) => e && (e.app === id || (e.kind === 'add' && e.id.slice(0, e.id.lastIndexOf('-')) === id) || (e.kind === 'item' && items.some((k) => k.id === e.id && k.app === id)));
+const isFolded = (a) => (folds[a.id] ?? !!a.folded) && !inRow(ui.edit, a.id);
 function appHtml(a) {
   if (isEdit('app', a.id)) return appForm(a);
+  const folded = isFolded(a);
   const id = esc(a.id), name = esc(a.name), mine = allItems.filter((k) => k.app === a.id).length, ids = colIds(a.id), full = readOnly || ids.length >= MOST;
-  return `<section class="app grid${full ? ' full' : ''}" style="${ink(paintOf(a))};--n:${ids.length}" aria-label="${name}"><div class="about"><div class="top"><h3>${readOnly ? name : `<button type="button" id="app-${id}" data-do="app" data-id="${id}" aria-label="${name}. Press Enter to edit it." title="Double-click to edit">${name}</button>`}</h3><span class="badge" role="img" aria-label="${mine} item${mine === 1 ? '' : 's'}">${mine}</span></div>
-${a.status ? `<span class="about-note">${linked(a.status)}</span>` : ''}${readOnly ? '' : `<button type="button" class="x" data-do="delApp" data-id="${id}" aria-label="Delete row ${name}" title="Delete row">${CROSS}</button>`}</div>
-${ids.map((s, i) => `<div class="col" style="--i:${i}">${headHtml(a, s)}${wellHtml(a, s)}</div>`).join('')}${full ? '' : `<button type="button" class="new-col" id="new-col-${id}" data-do="newCol" data-app="${id}" aria-label="Add a column to ${name}" title="Add a column to this row">${PLUS}</button>`}</section>`;
+  return `<section class="app ${folded ? 'folded' : 'grid' + (full ? ' full' : '')}" style="${ink(paintOf(a))};--n:${ids.length}" aria-label="${name}"><div class="about"><div class="top"><button type="button" class="fold" id="fold-${id}" data-do="fold" data-id="${id}" aria-expanded="${!folded}" aria-label="${folded ? 'Unfold' : 'Fold'} ${name}" title="${folded ? 'Unfold' : 'Fold'}">${FOLD}</button><h3>${readOnly ? name : `<button type="button" id="app-${id}" data-do="app" data-id="${id}" aria-label="${name}. Press Enter to edit it." title="Double-click to edit">${name}</button>`}</h3><span class="badge" role="img" aria-label="${mine} item${mine === 1 ? '' : 's'}">${mine}</span></div>
+${a.status && !folded ? `<span class="about-note">${linked(a.status)}</span>` : ''}${readOnly ? '' : `<button type="button" class="x" data-do="delApp" data-id="${id}" aria-label="Delete row ${name}" title="Delete row">${CROSS}</button>`}</div>
+${folded ? '' : ids.map((s, i) => `<div class="col" style="--i:${i}">${headHtml(a, s)}${wellHtml(a, s)}</div>`).join('')}${full || folded ? '' : `<button type="button" class="new-col" id="new-col-${id}" data-do="newCol" data-app="${id}" aria-label="Add a column to ${name}" title="Add a column to this row">${PLUS}</button>`}</section>`;
 }
 const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 const inField = () => document.activeElement && document.activeElement.matches('#pages input,#board input,#board textarea');
@@ -176,6 +182,7 @@ function fit() {
   board.querySelectorAll('.app.grid').forEach((a) => a.classList.toggle('many', a.offsetWidth > parseFloat(w.style.getPropertyValue('--w')) + 1));
 }
 new ResizeObserver(fit).observe($('#wide'));
+document.addEventListener('style-change', () => { if (start) draw(); });
 addEventListener('resize', () => { document.querySelector('main').style.minHeight = ''; });
 // Scrolls only as far as it takes to see something whole.
 function reveal(el) {
@@ -197,7 +204,8 @@ function draw(own, focus) {
   document.querySelector('main').style.minHeight = scrollY > 0 ? scrollY + document.documentElement.clientHeight + 'px' : ''; // a shorter board must not pull the page up
   $('#pages').innerHTML = pagesHtml();
   paintPage();
-  if ([...sel].some((id) => !items.some((k) => k.id === id))) { sel = new Set([...sel].filter((id) => items.some((k) => k.id === id))); if (!sel.has(cur)) cur = [...sel].at(-1) ?? null; }
+  const there = new Set(items.filter((k) => !apps.some((a) => a.id === k.app && isFolded(a))).map((k) => k.id)); // what is folded away can't stay selected
+  if ([...sel].some((id) => !there.has(id))) { sel = new Set([...sel].filter((id) => there.has(id))); if (!sel.has(cur)) cur = [...sel].at(-1) ?? null; }
   const list = apps.slice().sort(byOrder), making = ui.edit && ui.edit.kind === 'newApp';
   board.innerHTML = list.map(appHtml).join('') + (!readOnly && (making || !list.length) ? appForm(null) : '') + (readOnly && !list.length ? '<p class="say">There is nothing on this page yet.</p>' : '');
   $('#new-app').hidden = readOnly || !list.length || !!making;
@@ -381,7 +389,7 @@ function goTo(k) {
 // The arrow keys go from card to card: up and down in a column and on to the next row, left and right to the next column that has cards.
 function walk(key) {
   const rows = rowsInOrder(), k = items.find((x) => x.id === cur);
-  if (!k) { const first = rows.flatMap((a) => colIds(a.id).flatMap((s) => cell(a.id, s)))[0]; if (first) goTo(first); return; }
+  if (!k) { const first = rows.filter((a) => !isFolded(a)).flatMap((a) => colIds(a.id).flatMap((s) => cell(a.id, s)))[0]; if (first) goTo(first); return; }
   const ids = colIds(k.app), col = ids.indexOf(stage(k)), list = cell(k.app, stage(k)), at = list.findIndex((x) => x.id === k.id);
   if (key === 'ArrowLeft' || key === 'ArrowRight') {
     const by = key === 'ArrowLeft' ? -1 : 1;
@@ -500,6 +508,10 @@ const acts = {
   newCol: (d) => { const col = Math.max(Date.now(), ...kept(d.app).map((x) => x + 1)), id = d.app + '-' + col; edit({ kind: 'col', id, app: d.app, col, fresh: true }, 'col-' + id); },
   delCol: (d) => { if (!isEdit('col', d.app + '-' + d.i)) commit(); close(); askCol(d.app, +d.i); },
   app: (d, twice) => { if (twice) edit({ kind: 'app', id: d.id }, 'an-' + d.id); },
+  fold: (d) => {
+    commit(); const a = apps.find((x) => x.id === d.id); if (!a) return;
+    const folded = !isFolded(a); close(); if (readOnly) { folds[d.id] = folded; draw(true); } else patch('apps/' + d.id, { folded });
+  },
   more: (d) => { ui.more[d.id] = !ui.more[d.id]; draw(true); },
   add: (d) => edit({ kind: 'add', id: d.id }, 'add-' + d.id),
   item: (d, twice, e) => {
@@ -655,6 +667,7 @@ board.addEventListener('dragend', () => { colDrag = dragging = null; clearOver()
 // The board never shows a scroll bar. When its columns don't all fit, it moves sideways by swipe or
 // with the wheel: over a row's column titles, or anywhere if the page itself has nothing to scroll.
 const wide = $('#wide');
+wide.addEventListener('scroll', () => wide.classList.toggle('slid', wide.scrollLeft > 2)); // a row's name then has cards under it
 wide.addEventListener('wheel', (e) => {
   const page = document.scrollingElement;
   if (e.ctrlKey || e.shiftKey || wide.scrollWidth <= wide.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;

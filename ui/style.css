@@ -79,9 +79,10 @@ h1{font-size:34px;line-height:1.1;font-weight:600;display:flex;align-items:cente
 /* A column is never narrower than --col. Rows that don't fit then slide sideways, each until its own end, and the others stay. */
 #board{width:max-content;min-width:100%}
 .app{--col:240px;--need:0px;width:max(var(--w,100%),var(--need));position:sticky;left:calc(var(--w,0px) - max(var(--w,0px),var(--need)))}
-.app.grid{--need:calc(276px + var(--n)*(var(--col) + 12px))}
+.app.grid{--need:calc(292px + var(--n)*(var(--col) + 12px))}
 /* A row: its name, then each column's title above its cards, then the button that adds a column. */
-.grid{display:grid;grid-template-columns:188px repeat(var(--n),minmax(var(--col),1fr)) 40px;grid-template-rows:auto 1fr;gap:12px}.grid.full{grid-template-columns:188px repeat(var(--n),minmax(var(--col),1fr))}
+.app{--side:204px}
+.grid{display:grid;grid-template-columns:var(--side) repeat(var(--n),minmax(var(--col),1fr)) 40px;grid-template-rows:auto 1fr;gap:12px}.grid.full{grid-template-columns:var(--side) repeat(var(--n),minmax(var(--col),1fr))}
 .about{grid-row:1/3}.col{display:contents}.head{grid-area:1/calc(var(--i) + 2)}.well{grid-area:2/calc(var(--i) + 2)}
 .new-col{grid-row:1/3;grid-column:-2/-1;min-height:44px;border-radius:12px;background:var(--face);box-shadow:var(--up);color:var(--mute);display:grid;place-items:center}
 .head{display:flex;align-items:center;gap:6px;min-height:48px;border-radius:12px;background:var(--face);box-shadow:var(--up)}
@@ -100,10 +101,13 @@ h1{font-size:34px;line-height:1.1;font-weight:600;display:flex;align-items:cente
 .about{position:relative;padding:4px 8px 4px 4px;display:flex;flex-direction:column;gap:4px;color:var(--mute)}
 .about .x{top:auto;right:auto;left:0;bottom:0;width:44px;opacity:0;pointer-events:none;transition:opacity .15s}.about .x:focus-visible{opacity:1;pointer-events:auto}.about .x:hover{background:#DFDEDC}
 @media(hover:hover){.app:hover .about .x{opacity:1;pointer-events:auto}}
-@media(min-width:1081px){.about:has(.x){padding-bottom:48px}}
+@media(min-width:1081px){.app:not(.folded) .about:has(.x){padding-bottom:48px}}
 .about h3{color:var(--ink);font-size:22px;line-height:1.2;font-weight:600;overflow-wrap:anywhere}
+/* A row folds into one line with its name and number. */
+.fold{flex:none;width:28px;min-height:44px;margin-left:-8px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}.fold:hover{color:var(--ink);background:#EFEEEC}.fold svg{transition:transform .15s}.fold[aria-expanded=false] svg{transform:rotate(-90deg)}
+.top h3{flex:1}.folded .top h3{flex:none;max-width:70%}.folded .top{justify-content:flex-start}.app.folded{padding:8px 18px}.app.folded .about{padding:0 48px 0 4px}.app.folded .about .x{top:0;bottom:auto;left:auto;right:0}
 .about-note{white-space:pre-line;overflow-wrap:anywhere;font-size:15px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .badge{flex:none;min-width:46px;height:46px;padding:0 9px;border-radius:14px;display:grid;place-items:center;font-size:21px;font-weight:600;line-height:1;color:var(--on);background:linear-gradient(145deg,color-mix(in srgb,var(--c),#fff 14%),var(--c));box-shadow:3px 5px 10px color-mix(in srgb,var(--c),#8d8b88 45%),-2px -2px 5px #FFF,inset 1px 1px 1px #ffffff80}
 .app .btn.main{background:var(--b);color:var(--on)}
 .paints{display:flex;flex-wrap:wrap;gap:12px;border:0;margin:0;padding:0}.paints legend{padding:0 0 6px;font-size:14px;color:var(--mute)}
@@ -197,7 +201,7 @@ body[data-color] #word{color:var(--ink)!important}
 .hues button:focus-visible{outline-offset:5px}
 
 /* The options button and its menu */
-#options{position:relative}
+#options{position:relative;flex:none}
 #options-button{width:48px;min-height:48px;padding:0;display:grid;place-items:center;color:var(--mute)}
 #options-button:hover{color:var(--ink)}
 #options-button[aria-expanded=true]{background:#DFDEDC;box-shadow:var(--in);color:#086672}
