@@ -1,6 +1,6 @@
 [package]
 name = "pure"
-version = "0.5.0"
+version = "0.5.1"
 description = "A calm, minimal board for apps, ideas and the rest of your life"
 license = "MIT"
 edition = "2021"

@@ -154,8 +154,7 @@ a{color:var(--l);text-decoration:underline;text-underline-offset:3px;overflow-wr
 .card .note,.under{grid-area:1/1;width:100%;padding:9px 10px;font-size:15px;line-height:1.35}
 .under{color:transparent;white-space:pre-wrap;overflow-wrap:break-word;pointer-events:none}.under u{text-decoration:underline;text-decoration-color:var(--l);text-underline-offset:3px}
 .card form .btn{display:flex;align-items:center;justify-content:center;gap:9px;margin:2px 10px 12px;padding:0 8px;width:calc(100% - 20px);font-size:15px;border-radius:10px}
-.well>form{margin-top:auto}
-.plus{min-height:44px;margin-top:auto;border-radius:10px;display:grid;place-items:center;color:var(--l);background:#E6E5E3;box-shadow:var(--up-s)}
+.plus{min-height:44px;border-radius:10px;display:grid;place-items:center;color:var(--l);background:#E6E5E3;box-shadow:var(--up-s)}
 .plus:hover{background:var(--face)}
 .appform{display:grid;gap:14px;max-width:560px}
 .appform h3{font-size:22px;font-weight:600}
