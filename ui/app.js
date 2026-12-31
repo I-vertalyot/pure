@@ -91,8 +91,28 @@ function headHtml(a, i) {
   return `<div class="head" data-app="${esc(a.id)}" data-col="${i}" draggable="${!readOnly && !isEdit('col', key)}">${title}${readOnly || !kept(a.id).includes(i) || kept(a.id).length < 2 ? '' : `<button type="button" class="x" data-do="delCol" data-app="${esc(a.id)}" data-i="${i}" aria-label="Delete column ${name}" title="Delete column">${CROSS}</button>`}</div>`;
 }
 function huesHtml(p) {
-  const now = ui.draft.pageColor ?? pageHue(p);
-  return `<div class="hues" role="group" aria-label="Page colour">${Object.entries(PAGE_HUES).map(([h, [c]]) => `<button type="button" id="hue-${h}" data-do="pageColor" data-hue="${h}" style="background:${c}" aria-label="${h}" title="${h[0].toUpperCase() + h.slice(1)}" aria-pressed="${h === now}"></button>`).join('')}</div>`;
+  const now = ui.draft.pageColor ?? pageHue(p), image = pageImage(p);
+  return `<div class="hues" role="group" aria-label="Page colour">${Object.entries(PAGE_HUES).map(([h, [c]]) => `<button type="button" id="hue-${h}" data-do="pageColor" data-hue="${h}" style="background:${c}" aria-label="${h}" title="${h[0].toUpperCase() + h.slice(1)}" aria-pressed="${h === now}"></button>`).join('')}${image ? `<div class="pic"><button type="button" id="page-pic" data-do="pagePic" aria-label="Change the background image" title="Change image">${picImg(image)}<span class="late">This image is not here yet.</span></button><button type="button" class="x" data-do="dropPagePic" aria-label="Remove the background image" title="Remove image">${CROSS}</button></div>` : pictures?.save ? `<button type="button" class="btn" id="page-pic" data-do="pagePic">${PIC}${adding ? 'Adding' : 'Add image'}</button>` : ''}</div>`;
+}
+// A page's background image is in its images field, like a card's, so that it is shared and backed up in the same way.
+const pageImage = (p) => ui.draft.pageImage !== undefined ? ui.draft.pageImage : p && picsOf(p)[0];
+const back = document.createElement('div'); back.id = 'back'; back.hidden = true; document.body.prepend(back);
+let behind = ''; const tones = {};
+// How bright the top of an image is, where the name Pure stands on it.
+function toneOf(img) {
+  const c = Object.assign(document.createElement('canvas'), { width: 16, height: 4 }), g = c.getContext('2d');
+  g.fillStyle = '#FFF'; g.fillRect(0, 0, 16, 4); g.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight / 3, 0, 0, 16, 4);
+  const d = g.getImageData(0, 0, 16, 4).data; let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+  const light = sum / 64 / 255; return light < .47 ? 'dark' : light < .74 ? 'mid' : 'light';
+}
+function paintImage() {
+  const id = pageImage(pages().find((p) => p.id === page))?.id ?? ''; if (id === behind) return;
+  const set = (url) => { back.hidden = !url; back.style.backgroundImage = url ? `url("${url}")` : ''; if (url) document.body.dataset.pic = tones[id]; else delete document.body.dataset.pic; };
+  behind = id; const src = id && pictures?.known(id);
+  if (!id || (src && tones[id])) return set(src);
+  set('');
+  pictures?.url(id).then(async (url) => { const img = Object.assign(new Image(), { src: url }); await img.decode(); try { tones[id] = toneOf(img); } catch { tones[id] = 'mid'; } if (behind === id) set(url); }).catch(() => { if (behind === id) behind = ''; }); // not here yet: the next drawing tries again
 }
 // Colours the background. While a new page is being named, it shows the colour picked for it.
 function paintPage() {
@@ -107,7 +127,7 @@ function tabHtml(p, many) {
   const id = esc(p.id), on = p.id === page, form = isEdit('page', p.id), stored = !form || !ui.edit.fresh;
   const body = form
     ? `<form data-form="page"><input id="page-${id}" aria-label="Page name. Clear it to delete the page." placeholder="Page name" maxlength="24" enterkeyhint="done" value="${val('page-' + p.id, p.name)}" autocomplete="off">${huesHtml(p)}</form>`
-    : `<button type="button" id="tab-${id}" data-do="page" data-id="${id}"${on ? ' aria-current="page"' : ''} title="${on && !readOnly ? 'Double-click to rename or pick a colour' : 'Open'}">${esc(p.name)}</button>`;
+    : `<button type="button" id="tab-${id}" data-do="page" data-id="${id}"${on ? ' aria-current="page"' : ''} title="${on && !readOnly ? 'Double-click to rename, or to pick a colour or image' : 'Open'}">${esc(p.name)}</button>`;
   const cross = readOnly || !many || !stored ? '' : `<button type="button" class="x" data-do="delPage" data-id="${id}" aria-label="Delete page ${esc(p.name)}" title="Delete page">${CROSS}</button>`;
   return `<div class="tab${on ? ' on' : ''}${cross ? '' : ' only'}">${body}${cross}</div>`;
 }
@@ -123,7 +143,8 @@ function picsHtml(k, list, form) {
 }
 // Loads the images that can be seen now.
 function fill() {
-  document.querySelectorAll('.card.full img[data-pic]:not([src]),.card.open img[data-pic]:not([src])').forEach((img) => {
+  paintImage();
+  document.querySelectorAll('.card.full img[data-pic]:not([src]),.card.open img[data-pic]:not([src]),.hues img[data-pic]:not([src])').forEach((img) => {
     pictures?.url(img.dataset.pic).then((url) => { img.src = url; img.closest('.pic').classList.remove('gone'); }, () => img.closest('.pic').classList.add('gone'));
   });
 }
@@ -137,7 +158,7 @@ function cardHtml(k, at) {
   const pics = isEdit('item', k.id) && ui.draft.images || picsOf(k), note = ui.draft['in-' + k.id] ?? k.note ?? '';
   if (isEdit('item', k.id)) return `<article class="card open" data-card="${id}"><form data-form="item">
 <textarea class="title" id="it-${id}" rows="1" maxlength="${TITLE_MOST}" aria-label="Item text. Enter saves, Command and Enter starts a new line. Clear it to delete the item.">${val('it-' + k.id, k.title)}</textarea>
-${ui.note || note || pics.length ? `<div class="notebox"><div class="under" aria-hidden="true">${under(note)}</div><textarea class="note" id="in-${id}" rows="1" maxlength="${NOTE_MOST}" aria-label="Note. You can paste an image here." placeholder="Write a note">${esc(note)}</textarea>${picsHtml(k, pics, true)}</div>${pictures?.save && pics.length < PICS_MOST ? `<button type="button" class="btn" id="pic-${id}" data-do="addPic" data-id="${id}">${PIC}${adding ? 'Adding' : 'Add image'}</button>` : ''}` : '<button type="button" class="btn" data-do="note">Add a note</button>'}</form>${cross}</article>`;
+${ui.note || note || pics.length ? `<div class="notebox"><div class="under" aria-hidden="true">${under(note)}</div><textarea class="note" id="in-${id}" rows="1" maxlength="${NOTE_MOST}" aria-label="Note. Enter saves, Command and Enter starts a new line. You can paste an image here." placeholder="Write a note">${esc(note)}</textarea>${picsHtml(k, pics, true)}</div>${pictures?.save && pics.length < PICS_MOST ? `<button type="button" class="btn" id="pic-${id}" data-do="addPic" data-id="${id}">${PIC}${adding ? 'Adding' : 'Add image'}</button>` : ''}` : '<button type="button" class="btn" data-do="note">Add a note</button>'}</form>${cross}</article>`;
   const open = readOnly && ui.open === k.id; // cards show three lines, and the open or only selected one shows everything
   return `<article class="card${open ? ' open' : ''}${sel.has(k.id) ? ' sel' : ''}${cur === k.id ? ' cur' : ''}${isFull(k.id) ? ' full' : ''}" data-card="${id}" draggable="${!readOnly}"><button type="button" id="card-${id}" data-do="${readOnly ? 'open' : 'item'}" data-id="${id}"${readOnly ? ` aria-expanded="${open}"` : ''}><b>${at + 1}</b><span>${esc(k.title)}</span>${signs(k)}</button>${readOnly ? '' : `<div class="tools"><button type="button" class="copy" data-do="copy" aria-label="Copy the text" title="Copy the text">${COPY}</button>${cross}</div>`}${k.note || pics.length ? `<div class="more">${k.note ? `<p>${linked(k.note)}</p>` : ''}${picsHtml(k, pics)}</div>` : ''}</article>`;
 }
@@ -169,7 +190,8 @@ function appHtml(a) {
   if (isEdit('app', a.id)) return appForm(a);
   const folded = isFolded(a);
   const id = esc(a.id), name = esc(a.name), mine = allItems.filter((k) => k.app === a.id).length, ids = colIds(a.id), full = readOnly || ids.length >= MOST;
-  return `<section class="app ${folded ? 'folded' : 'grid' + (full ? ' full' : '')}" style="${ink(paintOf(a))};--n:${ids.length}" aria-label="${name}"><div class="about"><div class="top"><button type="button" class="fold" id="fold-${id}" data-do="fold" data-id="${id}" aria-expanded="${!folded}" aria-label="${folded ? 'Unfold' : 'Fold'} ${name}" title="${folded ? 'Unfold' : 'Fold'}">${FOLD}</button><h3>${readOnly ? name : `<button type="button" id="app-${id}" data-do="app" data-id="${id}" aria-label="${name}. Press Enter to edit it." title="Double-click to edit">${name}</button>`}</h3><span class="badge" role="img" aria-label="${mine} item${mine === 1 ? '' : 's'}">${mine}</span></div>
+  const area = ` data-do="foldArea" data-id="${id}"`; // a click anywhere on a folded row, or beside an open one's name, folds or unfolds it
+  return `<section class="app ${folded ? 'folded' : 'grid' + (full ? ' full' : '')}"${folded ? area : ''} style="${ink(paintOf(a))};--n:${ids.length}" aria-label="${name}"><div class="about"${folded ? '' : area}><div class="top"><button type="button" class="fold" id="fold-${id}" data-do="fold" data-id="${id}" aria-expanded="${!folded}" aria-label="${folded ? 'Unfold' : 'Fold'} ${name}" title="${folded ? 'Unfold' : 'Fold'}">${FOLD}</button><h3>${readOnly ? name : `<button type="button" id="app-${id}" data-do="app" data-id="${id}" aria-label="${name}. Press Enter to edit it." title="${folded ? 'Unfold' : 'Fold'}. Double-click to edit">${name}</button>`}</h3><span class="badge" role="img" aria-label="${mine} item${mine === 1 ? '' : 's'}">${mine}</span></div>
 ${a.status && !folded ? `<span class="about-note">${linked(a.status)}</span>` : ''}${readOnly ? '' : `<button type="button" class="x" data-do="delApp" data-id="${id}" aria-label="Delete row ${name}" title="Delete row">${CROSS}</button>`}</div>
 ${folded ? '' : ids.map((s, i) => `<div class="col" style="--i:${i}">${headHtml(a, s)}${wellHtml(a, s)}</div>`).join('')}${full || folded ? '' : `<button type="button" class="new-col" id="new-col-${id}" data-do="newCol" data-app="${id}" aria-label="Add a column to ${name}" title="Add a column to this row">${PLUS}</button>`}</section>`;
 }
@@ -275,10 +297,15 @@ function commit(stay) {
     else if (!name && typed !== undefined && !stay && !e.fresh) askCol(e.app, e.col);
   } else if (e.kind === 'page') {
     const typed = d['page-' + e.id], name = (typed ?? '').trim(), own = pages().find((p) => p.id === e.id);
-    if (name && !own) addPage(e.id, name, d.pageColor);
-    else if (name && name !== own.name) (pageDocs.some((p) => p.id === e.id) ? patch : put)('pages/' + e.id, { name, order: own.order || 0 });
+    if (name && !own) { addPage(e.id, name, d.pageColor); if (d.pageImage) savePage(e.id, { images: [d.pageImage] }); }
+    else if (name && name !== own.name) savePage(e.id, { name });
     else if (!name && typed !== undefined && !stay && own && !e.fresh) askPage(e.id);
   } else if (e.kind === 'add' && !stay) addItem(e.id, tidy(d['add-' + e.id] ?? ''));
+}
+// The first page may have no document yet.
+function savePage(id, data) {
+  const own = pages().find((p) => p.id === id); if (!own) return;
+  return pageDocs.some((p) => p.id === id) ? patch('pages/' + id, data) : put('pages/' + id, { name: own.name, order: own.order || 0, ...data });
 }
 function openPage(id) {
   page = id; derive(); ui.open = null; sel = new Set(); cur = null; wide.scrollLeft = 0;
@@ -298,7 +325,7 @@ function askPage(id) {
 function removePage(id) {
   const list = pages(), at = list.findIndex((p) => p.id === id); if (at < 0 || list.length < 2) return;
   const p = list[at], rows = allApps.filter((a) => pageOf(a) === id), ids = new Set(rows.map((a) => a.id)), cards = allItems.filter((k) => ids.has(k.app)), cols = [colsKey(id), ...ids].filter((key) => boards[key]).map((key) => [key, boards[key]]);
-  const doc = { name: p.name, order: p.order || 0, ...(p.color && { color: p.color }) }, near = (list[at - 1] || list[at + 1]).id;
+  const doc = { name: p.name, order: p.order || 0, ...(p.color && { color: p.color }), ...(picsOf(p).length && { images: picsOf(p) }) }, near = (list[at - 1] || list[at + 1]).id;
   cards.forEach((k) => drop('items/' + k.id)); rows.forEach((a) => drop('apps/' + a.id)); cols.forEach(([key]) => drop('board/' + key));
   if (id === MAIN) put('pages/' + id, { ...doc, gone: true }); else drop('pages/' + id);
   pageDocs = pageDocs.filter((x) => x.id !== id).concat(id === MAIN ? { id, ...doc, gone: true } : []);
@@ -440,14 +467,14 @@ function copySelected() {
 }
 
 /* ---------- images ---------- */
-// A photo is made smaller, to at most 2000 px, unless its file is small already.
-async function shrink(file) {
+// A photo is made smaller, to at most 2000 px, unless its file is small already. A background can be a little larger.
+async function shrink(file, most = 2000) {
   const url = URL.createObjectURL(file), img = new Image();
   try {
     await new Promise((done, fail) => { img.onload = done; img.onerror = fail; img.src = url; });
     const { naturalWidth: w, naturalHeight: h } = img; if (!w || !h) throw new Error('empty');
     if (/^image\/(png|jpeg|webp)$/.test(file.type) && file.size < 1.5e6 || file.type === 'image/gif' && file.size < 1e7) return { file, w, h };
-    const by = Math.min(1, 2000 / Math.max(w, h)), c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w * by)), height: Math.max(1, Math.round(h * by)) }), g = c.getContext('2d');
+    const by = Math.min(1, most / Math.max(w, h)), c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w * by)), height: Math.max(1, Math.round(h * by)) }), g = c.getContext('2d');
     g.fillStyle = '#FFF'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
     const small = await new Promise((done) => c.toBlob(done, 'image/jpeg', .88)); if (!small) throw new Error('empty');
     return { file: small, w: c.width, h: c.height };
@@ -470,7 +497,15 @@ async function addImages(id, files) {
   if (bad) say(bad > 1 ? `${bad} images could not be added.` : 'That image could not be added. Try a JPEG or PNG.'); else if (full) say(`A note can have ${PICS_MOST} images.`);
 }
 const pick = $('#pick'), show = $('#show');
-pick.addEventListener('change', () => { addImages(pick.dataset.id, pick.files); pick.value = ''; });
+async function addPageImage(id, one) {
+  if (!one || !pictures?.save) return;
+  adding += 1; draw(true); let pic = null;
+  try { const { file, w, h } = await shrink(one, 2880); pic = { id: await pictures.save(file), w, h }; } catch { say('That image could not be added. Try a JPEG or PNG.'); }
+  adding -= 1;
+  if (pic) { savePage(id, { images: [pic] }); if (isEdit('page', id)) ui.draft.pageImage = pic; }
+  draw(true);
+}
+pick.addEventListener('change', () => { if (pick.dataset.page) addPageImage(pick.dataset.page, pick.files[0]); else addImages(pick.dataset.id, [...pick.files]); pick.value = ''; });
 show.addEventListener('click', () => show.close());
 show.addEventListener('close', () => { show.querySelector('img')?.remove(); });
 document.addEventListener('paste', (e) => {
@@ -493,13 +528,21 @@ document.addEventListener('drop', (e) => {
 for (const t of ['click', 'auxclick']) document.addEventListener(t, (e) => { const a = pictures?.open && e.target.closest?.('a[href]'); if (a) { e.preventDefault(); if (e.button < 2) pictures.open(a.href).catch(() => say('That link could not be opened.')); } });
 
 /* ---------- actions ---------- */
+let naming = null; // the row whose name was clicked once
+const typing = () => ['item', 'add', 'col', 'page'].includes(ui.edit?.kind); // a click beside these only closes them
 const acts = {
   page: (d, twice) => { if (d.id === page) { if (twice && !readOnly) edit({ kind: 'page', id: d.id }, 'page-' + d.id); return; } commit(); openPage(d.id); close('tab-' + d.id); },
   newPage: () => { const id = newId(); edit({ kind: 'page', id, fresh: true }, 'page-' + id); },
   pageColor: (d) => {
     const id = ui.edit?.kind === 'page' && ui.edit.id, own = pages().find((p) => p.id === id); if (!id || readOnly) return;
-    if (own) (pageDocs.some((p) => p.id === id) ? patch : put)('pages/' + id, { name: own.name, order: own.order || 0, color: d.hue });
+    if (own) savePage(id, { color: d.hue });
     ui.draft.pageColor = d.hue; draw(true);
+  },
+  pagePic: () => { if (ui.edit?.kind !== 'page') return; pick.dataset.page = ui.edit.id; pick.multiple = false; pick.click(); },
+  dropPagePic: () => {
+    const id = ui.edit?.kind === 'page' && ui.edit.id, own = pages().find((p) => p.id === id), was = own && picsOf(own); if (!id || readOnly) return;
+    if (own) savePage(id, { images: [] }); ui.draft.pageImage = null; draw(true);
+    if (was?.length) say('Image removed', () => { savePage(id, { images: was }); if (isEdit('page', id)) { ui.draft.pageImage = was[0]; draw(true); } });
   },
   delPage: (d) => { if (!isEdit('page', d.id)) commit(); close(); askPage(d.id); },
   newApp: () => edit({ kind: 'newApp' }, 'an-new'),
@@ -507,7 +550,13 @@ const acts = {
   paint: (d) => { ui.draft.color = d.hue; draw(true); },
   newCol: (d) => { const col = Math.max(Date.now(), ...kept(d.app).map((x) => x + 1)), id = d.app + '-' + col; edit({ kind: 'col', id, app: d.app, col, fresh: true }, 'col-' + id); },
   delCol: (d) => { if (!isEdit('col', d.app + '-' + d.i)) commit(); close(); askCol(d.app, +d.i); },
-  app: (d, twice) => { if (twice) edit({ kind: 'app', id: d.id }, 'an-' + d.id); },
+  // One click on a row's name folds it and two edit it, so the first waits a moment for the second.
+  app: (d, twice) => {
+    if (!twice) { if (!typing()) naming = { id: d.id, timer: setTimeout(() => { naming.done = true; acts.fold(d); }, 260) }; return; }
+    if (naming?.id === d.id) { clearTimeout(naming.timer); if (naming.done) acts.fold(d); } // a slow second click: fold it back
+    naming = null; edit({ kind: 'app', id: d.id }, 'an-' + d.id);
+  },
+  foldArea: (d, _, e) => { if (e.detail < 2 && !typing() && !e.target.closest('a')) acts.fold(d); },
   fold: (d) => {
     commit(); const a = apps.find((x) => x.id === d.id); if (!a) return;
     const folded = !isFolded(a); close(); if (readOnly) { folds[d.id] = folded; draw(true); } else patch('apps/' + d.id, { folded });
@@ -524,7 +573,7 @@ const acts = {
   },
   copy: () => copySelected(),
   zoom: (d) => pictures?.url(d.pic).then((src) => { if (show.open) return; show.querySelector('img')?.remove(); show.prepend(Object.assign(new Image(), { src, alt: 'Image' })); show.showModal(); }, () => say('That image is not here yet.')),
-  addPic: (d) => { pick.dataset.id = d.id; pick.click(); },
+  addPic: (d) => { delete pick.dataset.page; pick.multiple = true; pick.dataset.id = d.id; pick.click(); },
   dropPic: (d) => { const k = items.find((x) => x.id === d.id); if (!k) return; ui.draft.images = (ui.draft.images || picsOf(k)).filter((_, i) => i !== +d.at); ui.note = true; redraw(d.id); },
   open: (d) => { ui.open = ui.open === d.id ? null : d.id; draw(true); },
   cancel: () => cancel(),
@@ -561,14 +610,15 @@ const saves = {
   }
 };
 // Things that rename or open on a double-click. Two quick clicks count, because a phone does not always report a double-click.
-let last = { id: '', at: 0 };
+let last = { id: '', at: 0 }, drawn = -1e3; // drawn: when a lasso was let go, which is not a click
 document.addEventListener('click', (e) => {
+  if (performance.now() - drawn < 60) return;
   const now = performance.now(), card = e.detail === 2 && now - last.at < 700 && last.id.startsWith('card-') && document.getElementById(last.id);
   // The first click opens a card and closes another, so the second can meet something else. It still belongs to the first card.
   const b = card || e.target.closest('[data-do]'); if (!b || !(db || b.dataset.do === 'undo')) return;
   const twice = !!b.id && b.id === last.id && (e.detail > 1 || now - last.at < 450);
   last = { id: twice ? '' : b.id, at: now };
-  if (b.id && b.dataset.do !== 'pageColor') b.focus({ preventScroll: true }); // Safari and the Mac app don't do this by themselves
+  if (b.id && !b.closest('.hues')) b.focus({ preventScroll: true }); // Safari and the Mac app don't do this by themselves
   acts[b.dataset.do](b.dataset, twice, e);
 });
 document.addEventListener('dblclick', (e) => { if (e.target.closest('[data-do]')) getSelection()?.removeAllRanges(); });
@@ -589,7 +639,7 @@ document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) { // a new line. The browser's own insert keeps Undo working.
       e.preventDefault();
       if (t.value.length < t.maxLength && !document.execCommand('insertText', false, '\n')) { t.setRangeText('\n', t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); }
-    } else if (t.matches('.title,.well>form textarea')) { e.preventDefault(); t.form.requestSubmit(); }
+    } else { e.preventDefault(); t.form.requestSubmit(); }
   } else if (!readOnly && db && t.matches('[data-do=item],[data-do=col],[data-do=app],[data-do=page][aria-current]')) { e.preventDefault(); acts[t.dataset.do](t.dataset, true, e); }
 });
 document.addEventListener('keydown', (e) => {
@@ -697,7 +747,7 @@ document.addEventListener('pointermove', (e) => {
   dragging = 'lasso'; lasso.box = document.createElement('div'); lasso.box.className = 'lasso'; document.body.append(lasso.box); pull();
 });
 for (const t of ['pointerup', 'pointercancel', 'blur']) (t === 'blur' ? window : document).addEventListener(t, () => {
-  if (lasso?.box) { lasso.box.remove(); dragging = null; select([...sel], cur); if (pending) draw(true); }
+  if (lasso?.box) { drawn = performance.now(); lasso.box.remove(); dragging = null; select([...sel], cur); if (pending) draw(true); }
   lasso = null;
 });
 

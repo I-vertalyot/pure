@@ -4,15 +4,15 @@ A calm, minimal board for apps, ideas and the rest of your life. Built with Rust
 
 ![Pure, showing a page called Apps with two rows of numbered cards, each row with its own columns](docs/screenshot.png)
 
-- **Pages.** Each one is a separate board with its own background colour. Double-click the name of the open page to rename it or pick its colour.
+- **Pages.** Each one is a separate board with its own background: a colour or your own image. Double-click the name of the open page to rename it or change these.
 - **Rows and cards.** Every row has its own colour and its own columns. A column numbers its cards and shows the first five until you press **Show more**. A long card shows three lines until you select it. Columns stay wide enough to read, and a row with many of them slides sideways.
 - **Links and images in notes.** A web address in a note becomes a link by itself. Paste an image into a note, drop it on a card or press **Add image**, and click it to see it large.
 - **Click, double-click, type.** A click selects a card, and a double-click edits any name or card. Enter saves, and Command+Enter (Ctrl+Enter on Windows and Linux) starts a new line.
 - **Many at once.** Drag from an empty spot to draw a lasso around cards, or Command-click them. Drag them together, and a line shows where they will land. One button copies their text, with the numbers.
 - **From the keyboard.** The arrow keys go from card to card. With fn held down, they move the selected cards. A keyboard without fn has Page Up, Page Down, Home and End for this.
 - **Three styles.** Soft grey, or two in watercolour: Morning hills and Evening sky. Choose one in the options menu.
-- **Folding rows.** The small arrow beside a row's name folds it into one line, on all your Macs.
-- **Your size and font.** Command with +, − or 0 changes the size. The options menu has ten fonts.
+- **Folding rows.** Click beside a row's name to fold it into one line, on all your Macs. Click the line to open it again.
+- **Your size and fonts.** Command with +, − or 0 changes the size. The options menu has ten fonts for titles. Each brings a text font that goes with it, and you can choose another.
 - **Safe to tidy up.** Pure asks before it deletes a page, a row or a column, and every deletion can be undone for 10 seconds.
 - **A copy every day.** On a Mac, Pure can save your board to iCloud Drive as a PDF at the same time each day.
 - **On all your Macs.** Turn on iCloud sync in the options menu, and your board is the same everywhere.
@@ -40,7 +40,7 @@ The downloads are not signed with a paid developer certificate, so your computer
 
 If both Macs already have a board, the two are put together. After that, changes usually arrive within a minute, whenever iCloud delivers them. You can work without a connection: the newest change to each card, item, page or board's columns wins.
 
-Pure keeps one file for each Mac in a folder called `Pure` in iCloud Drive. The images from your notes are in its `Images` folder. Please leave the folder as it is. Turning sync off on a Mac keeps its board but stops sharing changes.
+Pure keeps one file for each Mac in a folder called `Pure` in iCloud Drive. The images from your notes and pages are in its `Images` folder. Please leave the folder as it is. Turning sync off on a Mac keeps its board but stops sharing changes.
 
 ## Daily backup
 
@@ -67,7 +67,7 @@ In `board.json`, with the version before the last change beside it in `board.bac
 | Windows | `%APPDATA%\life.pure.desktop` |
 | Linux | `~/.local/share/life.pure.desktop` |
 
-The images from your notes are in the `images` folder beside it. Large photos are made smaller, to at most 2000 pixels. An image that you remove from a note stays in this folder and in iCloud Drive, so that undo and backups can bring it back.
+The images from your notes and pages are in the `images` folder beside it. Large photos are made smaller, to at most 2000 pixels, or 2880 for a background. An image that you remove stays in this folder and in iCloud Drive, so that undo and backups can bring it back.
 
 To back up your board, close Pure and copy `board.json` and `images`.
 
@@ -86,7 +86,7 @@ The tests are in Rust: `cd src-tauri && cargo test`.
 |---|---|
 | `ui/` | The board: plain HTML, CSS and JavaScript, with no build step |
 | `src-tauri/src/store.rs` | Loading and saving the board safely |
-| `src-tauri/src/images.rs` | Keeping the images of the notes |
+| `src-tauri/src/images.rs` | Keeping the images of the notes and pages |
 | `src-tauri/src/sync.rs` | Sharing it through iCloud Drive |
 | `src-tauri/src/update.rs` | Updating the app |
 | `src-tauri/src/main.rs` | The window and its commands |
