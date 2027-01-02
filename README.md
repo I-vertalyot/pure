@@ -7,7 +7,7 @@ A calm, minimal board for apps, ideas and the rest of your life. Built with Rust
 - **Pages.** Each one is a separate board with its own background: a colour or your own image. Double-click the name of the open page to rename it or change these.
 - **Rows and cards.** Every row has its own colour and its own columns. A column numbers its cards and shows the first five until you press **Show more**. A long card shows three lines until you select it. Columns stay wide enough to read, and a row with many of them slides sideways.
 - **Links and images in notes.** A web address in a note becomes a link by itself. Paste an image into a note, drop it on a card or press **Add image**, and click it to see it large.
-- **Click, double-click, type.** A click selects a card, and a double-click edits any name or card. Enter saves, and Command+Enter (Ctrl+Enter on Windows and Linux) starts a new line.
+- **Click, double-click, type.** A click selects a card, and a double-click edits any name or card. Enter saves, and Command+Enter (Ctrl+Enter on Linux) starts a new line.
 - **Many at once.** Drag from an empty spot to draw a lasso around cards, or Command-click them. Drag them together, and a line shows where they will land. One button copies their text, with the numbers.
 - **From the keyboard.** The arrow keys go from card to card and to every plus, where Enter starts something new. With fn held down, they move the selected cards, or a row when its name has the focus. A keyboard without fn has Page Up, Page Down, Home and End for this.
 - **Three styles.** Soft grey, or two in watercolour: Morning hills and Evening sky. Choose one in the options menu.
@@ -25,13 +25,11 @@ Download the file for your computer from the repository's **Releases** page:
 | Computer | File |
 |---|---|
 | Mac, macOS 12 or later | `.dmg` |
-| Windows 10 or 11 | `-setup.exe` |
 | Linux | `.AppImage` or `.deb` |
 
 The downloads are not signed with a paid developer certificate, so your computer warns you the first time:
 
 - **Mac:** try to open Pure once, then go to System Settings > Privacy & Security and choose **Open Anyway**.
-- **Windows:** choose **More info**, then **Run anyway**.
 
 ## Sync between Macs
 
@@ -64,7 +62,6 @@ In `board.json`, with the version before the last change beside it in `board.bac
 | Computer | Folder |
 |---|---|
 | Mac | `~/Library/Application Support/life.pure.desktop` |
-| Windows | `%APPDATA%\life.pure.desktop` |
 | Linux | `~/.local/share/life.pure.desktop` |
 
 The images from your notes and pages are in the `images` folder beside it. Large photos are made smaller, to at most 2000 pixels, or 2880 for a background. An image that you remove stays in this folder and in iCloud Drive, so that undo and backups can bring it back.
@@ -105,7 +102,7 @@ Then, for each release:
 
 1. Set the new version in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, run `cargo check` in `src-tauri`, then commit and push. Skip this for the very first release.
 2. On GitHub, open **Actions > Release** and press **Run workflow**.
-3. GitHub builds the Mac, Windows and Linux files and puts them in a draft release. Check it, then press **Publish release**. Installed apps find it the next time they start.
+3. GitHub builds the Mac and Linux files and puts them in a draft release. Check it, then press **Publish release**. Installed apps find it the next time they start.
 
 The repository must be public, or installed apps can't download updates.
 

@@ -17,7 +17,6 @@ entry() { # the names a platform goes by, then its signature file
 }
 platforms=$(
   entry 'darwin-aarch64 darwin-x86_64' *.app.tar.gz.sig
-  entry 'windows-x86_64' *.exe.sig
   entry 'linux-x86_64' *.AppImage.sig
   entry 'linux-x86_64-deb' *.deb.sig
 )

@@ -55,10 +55,6 @@ jobs:
             args: --target universal-apple-darwin --bundles app,dmg
             files: dmg/*.dmg macos/*.app.tar.gz*
             bundle: src-tauri/target/universal-apple-darwin/release/bundle
-          - os: windows-latest
-            args: --bundles nsis
-            files: nsis/*.exe*
-            bundle: src-tauri/target/release/bundle
           - os: ubuntu-24.04
             args: --bundles deb,appimage
             files: deb/*.deb* appimage/*.AppImage*
