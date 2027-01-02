@@ -42,7 +42,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3,h4{font-family:var(--title,inherit);font-weight:var
 [hidden]{display:none!important}
 button,input,textarea,select{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
-:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:focus-visible,.keys :is(.plus,.new-col,#new-app,.head button,.about button):focus{outline:2px solid var(--blue);outline-offset:2px}
 .btn{min-height:44px;padding:0 18px;border-radius:12px;background:var(--face);box-shadow:var(--up-s);font-weight:500}
 .btn.main{background:var(--grey);color:#15161A;font-weight:600}
 .btn:active,.plus:active{box-shadow:inset 2px 3px 6px #8F8F93}
@@ -85,8 +85,9 @@ h1{font-size:34px;line-height:1.1;display:flex;align-items:center;gap:12px}
 .head:hover{background:#F6F5F4}.head:active{box-shadow:var(--in)}
 .head:has(form){background:none;box-shadow:none}
 .head h4{flex:1;margin:0;font-size:18px}
-.head h4 button{width:100%;min-height:48px;padding:6px 0 6px 12px;border-radius:10px;display:flex;align-items:center;gap:8px;text-align:left;font-weight:inherit}
-.head h4 span{overflow-wrap:anywhere}
+.head h4 button{width:100%;min-height:48px;padding:6px 0 6px 8px;border-radius:10px;display:flex;align-items:center;gap:6px;text-align:left;font-weight:inherit}
+.head h4 span{flex:0 1 auto;overflow-wrap:anywhere}.head h4 b{flex:none;margin-left:auto;padding:0 6px;color:var(--l);font-weight:600;font-variant-numeric:tabular-nums}
+.head h4 svg{flex:none;color:var(--mute);transition:transform .15s}.head h4 [aria-expanded=false] svg{transform:rotate(-90deg)}
 .head form{flex:1}
 .head.over{box-shadow:0 0 0 2px var(--l)}
 .head .x{position:static;flex:none;width:32px;margin-left:-6px;margin-right:4px;opacity:0;pointer-events:none;transition:opacity .15s}
@@ -123,6 +124,7 @@ h1{font-size:34px;line-height:1.1;display:flex;align-items:center;gap:12px}
 .tools button{position:static;width:40px;height:44px;border-radius:9px;display:grid;place-items:center}.tools .copy{color:#FFF}.tools .copy:hover{background:#00000026}.tools button:focus-visible{outline-color:#FFF;outline-offset:-4px}
 @container(max-width:210px){.card.cur .tools{position:static;justify-content:flex-end;margin-top:-6px}.card.cur>[id]{padding-right:12px}}
 .spot{position:absolute;z-index:2;left:10px;right:10px;height:6px;margin-top:-3px;border-radius:3px;background:var(--l);pointer-events:none}
+.rowline{position:fixed;z-index:5;height:6px;margin-top:-3px;border-radius:3px;background:var(--l);pointer-events:none}.app.drag{opacity:.35}.app [draggable=true]>*,.app.folded[draggable=true]{-webkit-user-select:none;user-select:none}
 .lasso{position:fixed;z-index:5;border:2px dashed var(--deep,#56575D);border-radius:8px;background:color-mix(in srgb,var(--deep,#56575D),transparent 86%);pointer-events:none}
 .pile{position:fixed;top:-400px;left:0;padding:0 14px 8px 0;margin:0}
 .pile span{display:block;margin-top:14px;padding:13px 12px;border-radius:10px;background:var(--l);color:#FFF;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:7px 7px 0 color-mix(in srgb,var(--l),#000 30%)}
@@ -136,7 +138,7 @@ h1{font-size:34px;line-height:1.1;display:flex;align-items:center;gap:12px}
 .tools .x,.tab.on:not(:has(form)) .x,body[data-pic] .tab>.x,.pic>.x{color:#FF2A38}
 :is(.tools .x,.tab.on:not(:has(form)) .x,body[data-pic] .tab>.x,.pic>.x) svg{filter:drop-shadow(0 0 1px #FFF) drop-shadow(0 0 1px #FFFC) drop-shadow(0 0 5px #FF3B46)}
 :is(.tools .x,.tab.on:not(:has(form)) .x,body[data-pic] .tab>.x,.pic>.x):hover svg{filter:drop-shadow(0 0 1px #FFF) drop-shadow(0 0 2px #FFF) drop-shadow(0 0 8px #FF3B46)}
-.card>[id] span{overflow-wrap:anywhere;hyphens:auto;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.card.full>[id] span{display:block}
+.card>[id] span{overflow-wrap:anywhere;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.card.full>[id] span{display:block}
 .show{min-height:44px;padding:0 12px;border-radius:10px;color:var(--l);font-weight:600;text-align:left}.show:hover{background:#E9E8E6}
 .well>form textarea{min-height:44px;resize:none;overflow:hidden}
 .more{display:none;padding:0 12px 12px}.card.full .more{display:grid;gap:12px}
@@ -172,7 +174,7 @@ main{padding:28px 20px 120px}
 .grid,.grid.full{grid-template-columns:repeat(var(--n),minmax(var(--col),1fr)) 36px;grid-template-rows:auto auto 1fr;gap:10px}.grid.full{grid-template-columns:repeat(var(--n),minmax(var(--col),1fr))}
 .about{grid-area:1/1/2/-1;padding:4px 4px 6px}.head{grid-area:2/calc(var(--i) + 1)}.well{grid-area:3/calc(var(--i) + 1)}.new-col{grid-row:2/4}
 .about>*{position:sticky;left:4px;width:max-content;max-width:min(100%,80vw)}.about .x{position:absolute;left:auto;right:0;top:2px;bottom:auto;max-width:none}
-.head h4{font-size:16px}.head h4 button{padding:6px 0 6px 10px}.head{gap:2px}.head .x{width:28px;margin-left:0;margin-right:2px}
+.head h4{font-size:16px}.head h4 button{padding:6px 0 6px 6px;gap:4px}.head{gap:2px}.head .x{width:28px;margin-left:0;margin-right:2px}
 .app{padding:14px}.well{padding:8px}
 .card>[id]{font-size:15px;padding:13px 9px;gap:7px}.card>.x{width:28px}.card .title{padding:12px 26px 8px 9px;font-size:15px}.more{padding:0 10px 10px}
 }

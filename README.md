@@ -9,9 +9,9 @@ A calm, minimal board for apps, ideas and the rest of your life. Built with Rust
 - **Links and images in notes.** A web address in a note becomes a link by itself. Paste an image into a note, drop it on a card or press **Add image**, and click it to see it large.
 - **Click, double-click, type.** A click selects a card, and a double-click edits any name or card. Enter saves, and Command+Enter (Ctrl+Enter on Windows and Linux) starts a new line.
 - **Many at once.** Drag from an empty spot to draw a lasso around cards, or Command-click them. Drag them together, and a line shows where they will land. One button copies their text, with the numbers.
-- **From the keyboard.** The arrow keys go from card to card. With fn held down, they move the selected cards. A keyboard without fn has Page Up, Page Down, Home and End for this.
+- **From the keyboard.** The arrow keys go from card to card and to every plus, where Enter starts something new. With fn held down, they move the selected cards, or a row when its name has the focus. A keyboard without fn has Page Up, Page Down, Home and End for this.
 - **Three styles.** Soft grey, or two in watercolour: Morning hills and Evening sky. Choose one in the options menu.
-- **Folding rows.** Click beside a row's name to fold it into one line, on all your Macs. Click the line to open it again.
+- **Folding and order.** Click beside a row's name to fold it into one line, or click a column's title to fold its cards, on all your Macs. Click again to open it. Drag a row by its name to move it up or down.
 - **Your size and fonts.** Command with +, − or 0 changes the size. The options menu has ten fonts for titles. Each brings a text font that goes with it, and you can choose another.
 - **Safe to tidy up.** Pure asks before it deletes a page, a row or a column, and every deletion can be undone for 10 seconds.
 - **A copy every day.** On a Mac, Pure can save your board to iCloud Drive as a PDF at the same time each day.

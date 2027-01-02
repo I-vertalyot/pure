@@ -41,7 +41,8 @@
     root.setProperty('--title', FONTS[big]); root.setProperty('--title-weight', THIN.includes(big) ? 400 : 600);
     root.setProperty('--font', FONTS[small]);
   };
-  const keepFonts = () => { keep('pure-title' + STYLES[look][2], title.value); keep('pure-font' + STYLES[look][2], font.value); };
+  const keepFonts = () => { document.dispatchEvent(new Event('style-change')); // the text may need other lines
+    keep('pure-title' + STYLES[look][2], title.value); keep('pure-font' + STYLES[look][2], font.value); };
   title.addEventListener('change', () => { setFonts(title.value, PAIRS[title.value] ?? font.value); keepFonts(); });
   font.addEventListener('change', () => { setFonts(title.value, font.value); keepFonts(); });
   const known = (name, or) => Object.hasOwn(FONTS, name) ? name : or;
